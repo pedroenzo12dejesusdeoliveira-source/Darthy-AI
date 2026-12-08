@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { answerChat } from '../lib/assistant.mjs';
+
+test('answerChat sends the conversation to the Responses API without storing it', async () => {
+  const oldKey = process.env.OPENAI_API_KEY;
+  const oldModel = process.env.OPENAI_MODEL;
+  const oldFetch = globalThis.fetch;
+  process.env.OPENAI_API_KEY = 'test-key';
+  process.env.OPENAI_MODEL = 'gpt-6.2-astra';
+  let request;
+  globalThis.fetch = async (url, options) => {
+    request = { url, options, body: JSON.parse(options.body) };
+    return new Response(JSON.stringify({ output_text: 'Olá! Sou a D.A.R.T.H.Y.' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    const result = await answerChat([{ role: 'user', content: 'Olá!' }]);
+    assert.equal(result.message, 'Olá! Sou a D.A.R.T.H.Y.');
+    assert.equal(request.url, 'https://api.openai.com/v1/responses');
+    assert.equal(request.options.headers.Authorization, 'Bearer test-key');
+    assert.equal(request.body.model, 'gpt-6.2-astra');
+    assert.equal(request.body.store, false);
+    assert.equal(request.body.input[0].content, 'Olá!');
+  } finally {
+    globalThis.fetch = oldFetch;
+    if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey;
+    if (oldModel === undefined) delete process.env.OPENAI_MODEL; else process.env.OPENAI_MODEL = oldModel;
+  }
+});
+
+test('answerChat rejects an empty conversation with a client error', async () => {
+  const oldKey = process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY = 'test-key';
+  try {
+    await assert.rejects(() => answerChat([]), (error) => error.statusCode === 400);
+  } finally {
+    if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey;
+  }
+});
