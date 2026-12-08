@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080d18">
+  <meta name="description" content="D.A.R.T.H.Y. - sua inteligência assistente pessoal">
+  <title>D.A.R.T.H.Y. | Assistente</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuToggle" aria-label="Abrir conversas">☰</button>
+      <div class="brand"><span class="brand-mark">D</span><div><strong>D.A.R.T.H.Y.</strong><small>ASSISTENTE PESSOAL</small></div></div>
+      <div class="status"><i></i><span>PRONTA</span></div>
+    </header>
+    <aside class="sidebar" id="sidebar">
+      <div class="side-head"><span>Suas conversas</span><button class="icon-btn" id="newChat" title="Nova conversa">＋</button></div>
+      <button class="new-chat" id="newChatSide">＋ &nbsp; Nova conversa</button>
+      <div id="chatList" class="chat-list"></div>
+      <div class="side-foot">Suas conversas ficam salvas neste dispositivo.</div>
+    </aside>
+    <main class="main" id="main">
+      <section class="welcome" id="welcome">
+        <div class="orb-wrap"><div class="orb-halo"></div><div class="orb"><div class="orb-core"></div></div><div class="orb-ring ring-one"></div><div class="orb-ring ring-two"></div></div>
+        <div class="eyebrow">NÚCLEO DE INTELIGÊNCIA · ONLINE QUANDO CONECTADO</div>
+        <h1>Olá<span id="helloName"></span>. O que vamos fazer hoje?</h1>
+        <p class="intro">Sou a D.A.R.T.H.Y. Posso ajudar você a aprender, criar ideias, resolver problemas ou simplesmente conversar. Escreva ou envie sua voz.</p>
+        <div class="suggestions">
+          <button class="suggestion" data-prompt="Me explique um assunto de um jeito simples.">✦ <span>Me explique algo</span></button>
+          <button class="suggestion" data-prompt="Me ajude a organizar minhas ideias.">▤ <span>Organizar ideias</span></button>
+          <button class="suggestion" data-prompt="Vamos criar algo juntos!">✧ <span>Criar algo</span></button>
+        </div>
+      </section>
+      <section class="messages" id="messages" aria-live="polite"></section>
+      <div class="composer-area">
+        <div class="composer">
+          <textarea id="messageInput" rows="1" placeholder="Converse com a D.A.R.T.H.Y...." aria-label="Escreva sua mensagem"></textarea>
+          <div class="composer-actions">
+            <button class="tool-btn" id="voiceInput" title="Ditado por voz" aria-label="Ditado por voz">🎙</button>
+            <button class="tool-btn" id="recordAudio" title="Gravar áudio" aria-label="Gravar áudio">◉</button>
+            <span class="hint">Enter para enviar · Shift + Enter para pular linha</span>
+            <button class="send-btn" id="sendBtn" aria-label="Enviar mensagem">➤</button>
+          </div>
+        </div>
+        <div class="disclaimer">A D.A.R.T.H.Y. pode cometer erros. Confira informações importantes.</div>
+      </div>
+    </main>
+  </div>
+  <div class="overlay" id="overlay"></div>
+  <dialog id="nameDialog">
+    <form method="dialog">
+      <div class="dialog-orb">✧</div><h2>Como devo chamar você?</h2>
+      <p>Escolha um nome ou apelido. Você pode deixar em branco.</p>
+      <input id="nameInput" maxlength="32" placeholder="Ex.: Alex" autocomplete="nickname">
+      <button class="primary" id="saveName" value="save">Continuar</button>
+    </form>
+  </dialog>
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
