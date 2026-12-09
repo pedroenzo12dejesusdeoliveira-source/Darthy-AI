@@ -50,8 +50,7 @@ async function handleChat(request, response) {
     const status = error.statusCode || 502;
     const publicMessage = error.publicMessage
       || (status === 503 || status === 400 || status === 413 ? error.message
-        : status === 429 ? 'A API está recebendo solicitações demais. Aguarde um pouco e tente novamente.'
-        : status === 402 ? 'A conta da API está sem créditos disponíveis. Verifique o faturamento da OpenAI.'
+        : status === 429 ? 'O limite gratuito de solicitações foi atingido. Aguarde um pouco e tente novamente.'
         : status === 504 ? 'A conexão com a IA demorou demais. Tente novamente.'
         : 'Não consegui concluir a resposta. Verifique a configuração do servidor.');
     return json(response, status, { ok: false, error: publicMessage });
