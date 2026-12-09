@@ -11,16 +11,21 @@ test('answerChat sends the conversation to the Responses API without storing it'
   let request;
   globalThis.fetch = async (url, options) => {
     request = { url, options, body: JSON.parse(options.body) };
-    return new Response(JSON.stringify({ output_text: 'Olá! Sou a D.A.R.T.H.Y.' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ output_text: 'Olá! Sou o D.A.R.T.H.Y.' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
   try {
     const result = await answerChat([{ role: 'user', content: 'Olá!' }]);
-    assert.equal(result.message, 'Olá! Sou a D.A.R.T.H.Y.');
+    assert.equal(result.message, 'Olá! Sou o D.A.R.T.H.Y.');
     assert.equal(request.url, 'https://api.openai.com/v1/responses');
     assert.equal(request.options.headers.Authorization, 'Bearer test-key');
     assert.equal(request.body.model, 'gpt-6.2-astra');
     assert.equal(request.body.store, false);
     assert.equal(request.body.input[0].content, 'Olá!');
+    assert.match(request.body.instructions, /assistente pessoal digital masculino/);
+    assert.match(request.body.instructions, /J\.A\.R\.V\.I\.S\./);
+    assert.match(request.body.instructions, /E\.D\.I\.T\.H\./);
+    assert.match(request.body.instructions, /humor e espontaneidade/i);
+    assert.match(request.body.instructions, /peça autorização/i);
   } finally {
     globalThis.fetch = oldFetch;
     if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey;
