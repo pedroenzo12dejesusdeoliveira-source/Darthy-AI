@@ -1,0 +1,34 @@
+name: Test D.A.R.T.H.Y.
+on:
+  push:
+    branches:
+      - feature/personality-jarvis-edith
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --ignore-scripts
+      - name: Run automated tests
+        run: npm test
+      - name: Check JavaScript syntax
+        run: |
+          node --check server.mjs
+          node --check lib/assistant.mjs
+          node --check netlify/functions/chat.mjs
+          node --check netlify/functions/health.mjs
+          node --check public/app.js
