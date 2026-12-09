@@ -45,3 +45,43 @@ test('answerChat rejects an empty conversation with a client error', async () =>
     if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey;
   }
 });
+
+test('answerChat distinguishes exhausted API credits from rate limiting', async () => {
+  const oldKey = process.env.OPENAI_API_KEY;
+  const oldFetch = globalThis.fetch;
+  process.env.OPENAI_API_KEY = 'test-key';
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: { message: 'private provider detail', type: 'insufficient_quota', code: 'insufficient_quota' }
+  }), { status: 429, headers: { 'Content-Type': 'application/json' } });
+  try {
+    await assert.rejects(() => answerChat([{ role: 'user', content: 'Teste' }]), (error) => {
+      assert.equal(error.statusCode, 402);
+      assert.equal(error.code, 'insufficient_quota');
+      assert.match(error.publicMessage, /sem créditos/);
+      assert.doesNotMatch(error.message, /private provider detail/);
+      return true;
+    });
+  } finally {
+    globalThis.fetch = oldFetch;
+    if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey;
+  }
+});
+
+test('answerChat preserves a distinct rate-limit response', async () => {
+  const oldKey = process.env.OPENAI_API_KEY;
+  const oldFetch = globalThis.fetch;
+  process.env.OPENAI_API_KEY = 'test-key';
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: { message: 'too many requests', type: 'requests', code: 'rate_limit_exceeded' }
+  }), { status: 429, headers: { 'Content-Type': 'application/json' } });
+  try {
+    await assert.rejects(() => answerChat([{ role: 'user', content: 'Teste' }]), (error) => {
+      assert.equal(error.statusCode, 429);
+      assert.match(error.publicMessage, /solicitações demais/);
+      return true;
+    });
+  } finally {
+    globalThis.fetch = oldFetch;
+    if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey;
+  }
+});
