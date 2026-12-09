@@ -1,5 +1,5 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, voices: [] };
+const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, voices: [], weatherSummary: '', recognition: null };
 const STORE = 'darthy.simple.v1';
 
 function load() {
@@ -104,7 +104,8 @@ async function loadWeather() {
     showWeather('<p>Consultando as condições do tempo…</p>');
     const params = new URLSearchParams({
       latitude: String(coords.latitude), longitude: String(coords.longitude), timezone: 'auto',
-      current: 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m',
+      current: 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m',
+      hourly: 'precipitation_probability',
       daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum',
       forecast_days: '2'
     });
@@ -116,9 +117,13 @@ async function loadWeather() {
     const localTime = new Intl.DateTimeFormat('pt-BR', { timeZone: timezone, hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }).format(new Date());
     const tomorrow = daily.time?.[1] ? new Date(daily.time[1] + 'T12:00:00') : null;
     const tomorrowLabel = tomorrow ? new Intl.DateTimeFormat('pt-BR', { timeZone: timezone, weekday: 'long', day: '2-digit', month: '2-digit' }).format(tomorrow) : 'Amanhã';
-    const rainNow = current.precipitation_probability == null ? 'Não informada' : current.precipitation_probability + '%';
+    const currentHour = String(current.time || '').slice(0, 13) + ':00';
+    const hourIndex = (data.hourly?.time || []).indexOf(currentHour);
+    const currentRain = hourIndex >= 0 ? data.hourly.precipitation_probability?.[hourIndex] : null;
+    const rainNow = currentRain == null ? 'Não informada' : currentRain + '%';
     const rainTomorrow = daily.precipitation_probability_max?.[1] == null ? 'Não informada' : daily.precipitation_probability_max[1] + '%';
     const safe = (value) => Number.isFinite(Number(value)) ? Math.round(Number(value)) : '—';
+    state.weatherSummary = 'Dados do clima na sua localização autorizada: hora local ' + localTime + '; agora ' + safe(current.temperature_2m) + '°C, ' + weatherDescription(current.weather_code) + ', sensação térmica ' + safe(current.apparent_temperature) + '°C, umidade ' + safe(current.relative_humidity_2m) + '%, chance de chuva ' + rainNow + ', vento ' + safe(current.wind_speed_10m) + ' km/h. Amanhã (' + tomorrowLabel + '): ' + weatherDescription(daily.weather_code?.[1]) + ', mínima ' + safe(daily.temperature_2m_min?.[1]) + '°C, máxima ' + safe(daily.temperature_2m_max?.[1]) + '°C, chance máxima de chuva ' + rainTomorrow + ', precipitação prevista ' + safe(daily.precipitation_sum?.[1]) + ' mm.';
     showWeather(
       '<div class="weather-time">Hora local · ' + localTime + '</div>' +
       '<div class="weather-now"><strong>' + safe(current.temperature_2m) + '°C</strong><span>' + weatherDescription(current.weather_code) + '</span></div>' +
@@ -128,12 +133,18 @@ async function loadWeather() {
       '<p>' + weatherDescription(daily.weather_code?.[1]) + '</p>' +
       '<p>Temperatura: ' + safe(daily.temperature_2m_min?.[1]) + '°C a ' + safe(daily.temperature_2m_max?.[1]) + '°C</p>' +
       '<p>Chance de chuva: ' + rainTomorrow + ' · Chuva prevista: ' + safe(daily.precipitation_sum?.[1]) + ' mm</p>' +
-      '<small>Previsão fornecida pelo Open-Meteo. A localização só foi usada após sua autorização.</small>'
+      '<small>Previsão fornecida pelo Open-Meteo. A localização só foi usada após sua autorização.</small>' +
+      '<button id="askWeather" type="button">Perguntar ao D.A.R.T.H.Y.</button>'
     );
+    $('#askWeather').onclick = () => {
+      $('#messageInput').value = 'Analise estas informações do clima e me diga o que devo esperar: ' + state.weatherSummary;
+      resize(); $('#weatherPanel').hidden = true; send();
+    };
   } catch (error) {
     showWeather('<p>' + String(error.message || 'Não foi possível consultar o clima.') + '</p><small>Você pode tentar novamente ou informar sua cidade na conversa.</small>');
   }
 }
+$('#weatherClose').onclick = () => { $('#weatherPanel').hidden = true; };
 $('#weatherButton').onclick = () => {
   if (!$('#weatherPanel').hidden) { $('#weatherPanel').hidden = true; return; }
   loadWeather();
