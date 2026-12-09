@@ -42,8 +42,19 @@ async function handleChat(request, response) {
     const result = await answerChat(body.messages, { search: body.search === true });
     return json(response, 200, { ok: true, ...result });
   } catch (error) {
-    console.error('D.A.R.T.H.Y. chat error:', error.message);
-    return json(response, error.statusCode || 502, { ok: false, error: error.statusCode === 503 || error.statusCode === 400 || error.statusCode === 413 ? error.message : error.statusCode === 429 ? 'A API atingiu um limite temporário. Aguarde um pouco e tente novamente.' : 'Não consegui concluir a resposta agora. Verifique a configuração do servidor e tente novamente.' });
+    // Nunca registrar mensagens brutas da API: elas podem conter identificadores ou segredos.
+    console.error('D.A.R.T.H.Y. chat error:', {
+      statusCode: Number.isInteger(error.statusCode) ? error.statusCode : 502,
+      code: typeof error.code === 'string' ? error.code.slice(0, 80) : 'internal_error',
+    });
+    const status = error.statusCode || 502;
+    const publicMessage = error.publicMessage
+      || (status === 503 || status === 400 || status === 413 ? error.message
+        : status === 429 ? 'A API está recebendo solicitações demais. Aguarde um pouco e tente novamente.'
+        : status === 402 ? 'A conta da API está sem créditos disponíveis. Verifique o faturamento da OpenAI.'
+        : status === 504 ? 'A conexão com a IA demorou demais. Tente novamente.'
+        : 'Não consegui concluir a resposta. Verifique a configuração do servidor.');
+    return json(response, status, { ok: false, error: publicMessage });
   }
 }
 
