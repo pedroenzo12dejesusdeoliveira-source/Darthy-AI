@@ -90,7 +90,7 @@ function getLocation() {
     if (!navigator.geolocation) return reject(new Error('Este navegador não oferece acesso à localização.'));
     navigator.geolocation.getCurrentPosition(
       (position) => resolve(position.coords),
-      (error) => reject(new Error(error.code === 1 ? 'Permissão de localização negada. Você pode permitir nas configurações do navegador.' : error.code === 2 ? 'Não consegui determinar sua localização.' : 'A localização demorou demais. Tente novamente.'),
+      (error) => reject(new Error(error.code === 1 ? 'Permissão de localização negada. Você pode permitir nas configurações do navegador.' : error.code === 2 ? 'Não consegui determinar sua localização.' : 'A localização demorou demais. Tente novamente.')),
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
     );
   });
