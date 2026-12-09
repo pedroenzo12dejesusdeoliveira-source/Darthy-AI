@@ -38,6 +38,28 @@ test('answerChat sends personality and conversation to Cloudflare Workers AI', a
     assert.ok(request.body.messages[0].content.includes('E.D.I.T.H.'));
     assert.ok(request.body.messages[0].content.includes('Sempre fale de si mesmo no gênero masculino'));
     assert.equal(request.body.messages[1].content, 'Olá!');
+    assert.deepEqual(request.body.chat_template_kwargs, { enable_thinking: false });
+    assert.equal(request.body.max_completion_tokens, 1200);
+  } finally { restore(); }
+});
+
+test('answerChat reads OpenAI-compatible GLM output and disables internal thinking', async () => {
+  const restore = setup();
+  try {
+    let requestBody;
+    globalThis.fetch = async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return new Response(JSON.stringify({
+        success: true,
+        result: {
+          model: '@cf/zai-org/glm-4.7-flash',
+          choices: [{ message: { role: 'assistant', content: 'Olá! Estou pronto para conversar.', reasoning: 'internal reasoning' }, finish_reason: 'stop' }]
+        }
+      }), { status: 200 });
+    };
+    const result = await answerChat([{ role: 'user', content: 'Olá!' }]);
+    assert.equal(result.message, 'Olá! Estou pronto para conversar.');
+    assert.deepEqual(requestBody.chat_template_kwargs, { enable_thinking: false });
   } finally { restore(); }
 });
 
