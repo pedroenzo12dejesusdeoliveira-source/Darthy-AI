@@ -40,6 +40,7 @@ test('answerChat sends personality and conversation to Cloudflare Workers AI', a
     assert.ok(request.body.messages[0].content.includes('NÃO escreva ações entre asteriscos'));
     assert.ok(request.body.messages[0].content.includes('Conversas maduras e assuntos delicados'));
     assert.ok(request.body.messages[0].content.includes('Não recuse perguntas apenas porque mencionam'));
+    assert.ok(request.body.messages[0].content.includes('localização e microfone dependem de uma ação e autorização explícitas'));
     assert.equal(request.body.messages[1].content, 'Olá!');
     assert.deepEqual(request.body.chat_template_kwargs, { enable_thinking: false });
     assert.equal(request.body.max_completion_tokens, 1200);
