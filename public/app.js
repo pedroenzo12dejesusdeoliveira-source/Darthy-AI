@@ -81,6 +81,63 @@ function toast(message) {
   const element = $('#toast'); element.textContent = message; element.classList.add('show');
   setTimeout(() => element.classList.remove('show'), 2400);
 }
+
+const WEATHER_LABELS = {"0":"Céu limpo","1":"Predominantemente limpo","2":"Parcialmente nublado","3":"Nublado","45":"Nevoeiro","48":"Nevoeiro com geada","51":"Garoa fraca","53":"Garoa moderada","55":"Garoa intensa","56":"Garoa congelante fraca","57":"Garoa congelante intensa","61":"Chuva fraca","63":"Chuva moderada","65":"Chuva forte","66":"Chuva congelante fraca","67":"Chuva congelante forte","71":"Neve fraca","73":"Neve moderada","75":"Neve forte","77":"Grãos de neve","80":"Pancadas fracas","81":"Pancadas moderadas","82":"Pancadas fortes","85":"Pancadas de neve fracas","86":"Pancadas de neve fortes","95":"Trovoada","96":"Trovoada com granizo fraco","99":"Trovoada com granizo forte"};
+function weatherDescription(code) { return WEATHER_LABELS[code] || 'Condição não informada'; }
+function showWeather(html) { $('#weatherContent').innerHTML = html; }
+function getLocation() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error('Este navegador não oferece acesso à localização.'));
+    navigator.geolocation.getCurrentPosition(
+      (position) => resolve(position.coords),
+      (error) => reject(new Error(error.code === 1 ? 'Permissão de localização negada. Você pode permitir nas configurações do navegador.' : error.code === 2 ? 'Não consegui determinar sua localização.' : 'A localização demorou demais. Tente novamente.'),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+    );
+  });
+}
+async function loadWeather() {
+  const panel = $('#weatherPanel');
+  panel.hidden = false;
+  showWeather('<p>Solicitando sua localização…</p>');
+  try {
+    const coords = await getLocation();
+    showWeather('<p>Consultando as condições do tempo…</p>');
+    const params = new URLSearchParams({
+      latitude: String(coords.latitude), longitude: String(coords.longitude), timezone: 'auto',
+      current: 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m',
+      daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum',
+      forecast_days: '2'
+    });
+    const response = await fetch('https://api.open-meteo.com/v1/forecast?' + params.toString());
+    if (!response.ok) throw new Error('O serviço de previsão do tempo está indisponível no momento.');
+    const data = await response.json();
+    const current = data.current || {}, daily = data.daily || {};
+    const timezone = data.timezone || 'America/Sao_Paulo';
+    const localTime = new Intl.DateTimeFormat('pt-BR', { timeZone: timezone, hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }).format(new Date());
+    const tomorrow = daily.time?.[1] ? new Date(daily.time[1] + 'T12:00:00') : null;
+    const tomorrowLabel = tomorrow ? new Intl.DateTimeFormat('pt-BR', { timeZone: timezone, weekday: 'long', day: '2-digit', month: '2-digit' }).format(tomorrow) : 'Amanhã';
+    const rainNow = current.precipitation_probability == null ? 'Não informada' : current.precipitation_probability + '%';
+    const rainTomorrow = daily.precipitation_probability_max?.[1] == null ? 'Não informada' : daily.precipitation_probability_max[1] + '%';
+    const safe = (value) => Number.isFinite(Number(value)) ? Math.round(Number(value)) : '—';
+    showWeather(
+      '<div class="weather-time">Hora local · ' + localTime + '</div>' +
+      '<div class="weather-now"><strong>' + safe(current.temperature_2m) + '°C</strong><span>' + weatherDescription(current.weather_code) + '</span></div>' +
+      '<p>Sensação térmica: ' + safe(current.apparent_temperature) + '°C · Umidade: ' + safe(current.relative_humidity_2m) + '%</p>' +
+      '<p>Chance de chuva agora: ' + rainNow + ' · Vento: ' + safe(current.wind_speed_10m) + ' km/h</p>' +
+      '<div class="weather-divider"></div><strong>' + tomorrowLabel + '</strong>' +
+      '<p>' + weatherDescription(daily.weather_code?.[1]) + '</p>' +
+      '<p>Temperatura: ' + safe(daily.temperature_2m_min?.[1]) + '°C a ' + safe(daily.temperature_2m_max?.[1]) + '°C</p>' +
+      '<p>Chance de chuva: ' + rainTomorrow + ' · Chuva prevista: ' + safe(daily.precipitation_sum?.[1]) + ' mm</p>' +
+      '<small>Previsão fornecida pelo Open-Meteo. A localização só foi usada após sua autorização.</small>'
+    );
+  } catch (error) {
+    showWeather('<p>' + String(error.message || 'Não foi possível consultar o clima.') + '</p><small>Você pode tentar novamente ou informar sua cidade na conversa.</small>');
+  }
+}
+$('#weatherButton').onclick = () => {
+  if (!$('#weatherPanel').hidden) { $('#weatherPanel').hidden = true; return; }
+  loadWeather();
+};
 function editMessage(index) {
   const chat = active(); const original = chat?.messages[index];
   if (!original || original.role !== 'user') return;
@@ -190,13 +247,33 @@ document.querySelectorAll('.suggestion').forEach((button) => {
   button.onclick = () => { $('#messageInput').value = button.dataset.prompt; send(); };
 });
 
-$('#voiceInput').onclick = () => {
+$('#voiceInput').onclick = async () => {
+  if (state.recognition) { state.recognition.stop(); return; }
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) { toast('Ditado por voz não disponível neste navegador.'); return; }
-  const recognition = new SpeechRecognition(); recognition.lang = 'pt-BR'; recognition.interimResults = false;
-  recognition.onresult = (event) => { $('#messageInput').value += ($('#messageInput').value ? ' ' : '') + event.results[0][0].transcript; resize(); };
-  recognition.onerror = () => toast('Não consegui reconhecer sua voz.');
-  recognition.start(); toast('Pode falar. Estou ouvindo…');
+  if (!SpeechRecognition) { toast('Ditado por voz não disponível neste navegador. Tente usar o Chrome atualizado.'); return; }
+  let permissionStream;
+  try {
+    if (navigator.mediaDevices?.getUserMedia) {
+      permissionStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      permissionStream.getTracks().forEach((track) => track.stop());
+    }
+    const recognition = new SpeechRecognition();
+    state.recognition = recognition;
+    recognition.lang = 'pt-BR'; recognition.interimResults = true; recognition.continuous = false;
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results).map((result) => result[0]?.transcript || '').join(' ').trim();
+      $('#messageInput').value = transcript; resize();
+    };
+    recognition.onerror = (event) => {
+      toast(event.error === 'not-allowed' ? 'Acesso ao microfone negado. Permita nas configurações do navegador.' : 'Não consegui reconhecer sua voz.');
+    };
+    recognition.onend = () => { state.recognition = null; $('#voiceInput').classList.remove('recording'); };
+    recognition.start(); $('#voiceInput').classList.add('recording'); toast('Pode falar. Toque no microfone novamente para encerrar.');
+  } catch (error) {
+    permissionStream?.getTracks().forEach((track) => track.stop());
+    state.recognition = null;
+    toast(error.name === 'NotAllowedError' ? 'Permita o acesso ao microfone para usar o ditado.' : 'Não consegui iniciar o microfone neste aparelho.');
+  }
 };
 
 $('#recordAudio').onclick = async () => {
