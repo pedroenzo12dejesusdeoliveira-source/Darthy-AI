@@ -14,6 +14,17 @@
       <button class="icon-btn menu-btn" id="menuToggle" aria-label="Abrir conversas">☰</button>
       <div class="brand"><span class="brand-mark">D</span><div><strong>D.A.R.T.H.Y.</strong><small>ASSISTENTE PESSOAL</small></div></div>
       <div class="status"><i></i><span>PRONTO</span></div>
+      <button class="voice-settings-btn" id="voiceSettings" type="button" aria-label="Configurações de voz" title="Configurações de voz">♫</button>
+      <section class="voice-panel" id="voicePanel" hidden aria-label="Configurações de voz">
+        <strong>Voz do D.A.R.T.H.Y.</strong>
+        <label class="voice-toggle"><input id="voiceEnabled" type="checkbox"> Ler respostas automaticamente</label>
+        <label for="voiceSelect">Voz disponível no dispositivo</label>
+        <select id="voiceSelect"></select>
+        <label for="voiceSpeed">Velocidade <span id="voiceSpeedValue"></span></label>
+        <input id="voiceSpeed" type="range" min="0.75" max="1.15" step="0.05" value="0.92">
+        <button id="testVoice" type="button">▶ Testar voz</button>
+        <small>Voz sintetizada pelo dispositivo. A voz e o timbre disponíveis dependem do Android ou navegador.</small>
+      </section>
     </header>
     <aside class="sidebar" id="sidebar">
       <div class="side-head"><span>Suas conversas</span><button class="icon-btn" id="newChat" title="Nova conversa">＋</button></div>
