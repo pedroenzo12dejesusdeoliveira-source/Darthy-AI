@@ -15,4 +15,4 @@ services:
       - key: CLOUDFLARE_API_TOKEN
         sync: false
       - key: CLOUDFLARE_AI_MODEL
-        value: "@cf/meta/llama-3.2-3b-instruct"
+        value: "@cf/zai-org/glm-4.7-flash"
