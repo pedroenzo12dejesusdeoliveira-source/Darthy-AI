@@ -36,7 +36,10 @@ test('answerChat sends personality and conversation to Cloudflare Workers AI', a
     assert.ok(request.body.messages[0].content.includes('assistente pessoal digital masculino'));
     assert.ok(request.body.messages[0].content.includes('J.A.R.V.I.S.'));
     assert.ok(request.body.messages[0].content.includes('E.D.I.T.H.'));
-    assert.ok(request.body.messages[0].content.includes('Sempre fale de si mesmo no gênero masculino'));
+    assert.ok(request.body.messages[0].content.includes('Sempre se refira a si mesmo no masculino'));
+    assert.ok(request.body.messages[0].content.includes('NÃO escreva ações entre asteriscos'));
+    assert.ok(request.body.messages[0].content.includes('Conversas maduras e assuntos delicados'));
+    assert.ok(request.body.messages[0].content.includes('Não recuse perguntas apenas porque mencionam'));
     assert.equal(request.body.messages[1].content, 'Olá!');
     assert.deepEqual(request.body.chat_template_kwargs, { enable_thinking: false });
     assert.equal(request.body.max_completion_tokens, 1200);
