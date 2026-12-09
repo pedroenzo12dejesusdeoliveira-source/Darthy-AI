@@ -11,7 +11,7 @@ function setup() {
   };
   process.env.CLOUDFLARE_ACCOUNT_ID = 'test-account';
   process.env.CLOUDFLARE_API_TOKEN = 'test-token';
-  process.env.CLOUDFLARE_AI_MODEL = '@cf/meta/llama-3.2-3b-instruct';
+  process.env.CLOUDFLARE_AI_MODEL = '@cf/zai-org/glm-4.7-flash';
   return () => {
     for (const [key, value] of [['CLOUDFLARE_ACCOUNT_ID', previous.account], ['CLOUDFLARE_API_TOKEN', previous.token], ['CLOUDFLARE_AI_MODEL', previous.model]]) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
@@ -30,7 +30,7 @@ test('answerChat sends personality and conversation to Cloudflare Workers AI', a
     };
     const result = await answerChat([{ role: 'user', content: 'Olá!' }]);
     assert.equal(result.message, 'Olá! Sou o D.A.R.T.H.Y.');
-    assert.equal(request.url, 'https://api.cloudflare.com/client/v4/accounts/test-account/ai/run/@cf/meta/llama-3.2-3b-instruct');
+    assert.equal(request.url, 'https://api.cloudflare.com/client/v4/accounts/test-account/ai/run/@cf/zai-org/glm-4.7-flash');
     assert.equal(request.options.headers.Authorization, 'Bearer test-token');
     assert.equal(request.body.messages[0].role, 'system');
     assert.ok(request.body.messages[0].content.includes('assistente pessoal digital masculino'));
