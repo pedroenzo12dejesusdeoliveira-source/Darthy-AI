@@ -24,7 +24,10 @@ test('answerChat sends the conversation to the Responses API without storing it'
     assert.match(request.body.instructions, /assistente pessoal digital masculino/);
     assert.match(request.body.instructions, /J\.A\.R\.V\.I\.S\./);
     assert.match(request.body.instructions, /E\.D\.I\.T\.H\./);
-    assert.match(request.body.instructions, /humor e espontaneidade/i);
+    assert.match(request.body.instructions, /humor e inteligência/i);
+    assert.match(request.body.instructions, /Sempre fale de si mesmo no gênero masculino/i);
+    assert.match(request.body.instructions, /Use artigos, pronomes, substantivos, adjetivos e particípios masculinos/i);
+    assert.match(request.body.instructions, /nunca use formas femininas para se descrever/i);
     assert.match(request.body.instructions, /peça autorização/i);
   } finally {
     globalThis.fetch = oldFetch;
