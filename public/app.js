@@ -1,5 +1,5 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false };
+const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, voices: [] };
 const STORE = 'darthy.simple.v1';
 
 function load() {
@@ -49,6 +49,11 @@ function render() {
     }
     const bubble = document.createElement('div'); bubble.className = 'bubble'; bubble.textContent = message.content; row.append(bubble);
     const wrap = document.createElement('div'); wrap.append(row);
+    if (message.role === 'assistant') {
+      const speakButton = document.createElement('button'); speakButton.type = 'button'; speakButton.className = 'speak-btn';
+      speakButton.textContent = '🔊 Ouvir'; speakButton.setAttribute('aria-label', 'Ouvir resposta do D.A.R.T.H.Y.');
+      speakButton.onclick = () => speak(message.content); wrap.append(speakButton);
+    }
     if (message.role === 'assistant' && Array.isArray(message.sources) && message.sources.length) {
       const sourceBox = document.createElement('div'); sourceBox.className = 'sources';
       const heading = document.createElement('span'); heading.textContent = 'Fontes auxiliares'; sourceBox.append(heading);
@@ -102,7 +107,7 @@ async function send(retry = false) {
   try {
     const history = chat.messages.filter((message) => message.role === 'user' || message.role === 'assistant')
       .map((message) => ({ role: message.role, content: message.content }));
-    const response = await fetch('/.netlify/functions/chat', {
+    const response = await fetch('/api/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history })
     });
     const data = await response.json().catch(() => ({}));
@@ -112,12 +117,62 @@ async function send(retry = false) {
       catch { return false; }
     }).slice(0, 5) : [];
     chat.messages.push({ role: 'assistant', content: String(data.message || ''), sources });
+    if ($('#voiceEnabled')?.checked) speak(String(data.message || ''));
   } catch (error) {
     chat.messages.push({ role: 'notice', content: error.message || 'Não consegui conectar ao núcleo de IA. Sua mensagem continua salva.' });
   } finally {
     state.sending = false; $('#sendBtn').disabled = false; save(); render();
   }
 }
+
+function speak(text) {
+  if (!('speechSynthesis' in window) || !text) { toast('A leitura por voz não está disponível neste navegador.'); return; }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 4000));
+  utterance.lang = 'pt-BR';
+  utterance.rate = Number($('#voiceSpeed')?.value || 0.92);
+  utterance.pitch = 0.78;
+  const selected = $('#voiceSelect')?.value;
+  const voice = state.voices.find((item) => item.name === selected);
+  if (voice) utterance.voice = voice;
+  utterance.onerror = () => toast('Não consegui reproduzir a voz neste dispositivo.');
+  window.speechSynthesis.speak(utterance);
+}
+function loadVoices() {
+  if (!('speechSynthesis' in window)) return;
+  state.voices = window.speechSynthesis.getVoices();
+  const select = $('#voiceSelect'); if (!select) return;
+  const previous = localStorage.getItem('darthy.voice.name') || select.value;
+  select.replaceChildren();
+  const available = state.voices.filter((voice) => voice.lang.toLowerCase().startsWith('pt'));
+  const choices = available.length ? available : state.voices;
+  for (const voice of choices) {
+    const option = document.createElement('option'); option.value = voice.name;
+    option.textContent = voice.name + ' · ' + voice.lang; select.append(option);
+  }
+  if (choices.some((voice) => voice.name === previous)) select.value = previous;
+  else {
+    const likelyMale = choices.find((voice) => /male|mascul|daniel|jorge|antonio|antônio|ricardo|carlos/i.test(voice.name));
+    if (likelyMale) select.value = likelyMale.name;
+  }
+}
+if ('speechSynthesis' in window) {
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+$('#voiceSettings').onclick = () => {
+  const panel = $('#voicePanel'); panel.hidden = !panel.hidden;
+};
+$('#voiceEnabled').checked = localStorage.getItem('darthy.voice.enabled') === 'true';
+$('#voiceEnabled').onchange = (event) => {
+  localStorage.setItem('darthy.voice.enabled', String(event.target.checked));
+  if (!event.target.checked && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  toast(event.target.checked ? 'Leitura automática ativada.' : 'Leitura automática desativada.');
+};
+$('#voiceSelect').onchange = (event) => localStorage.setItem('darthy.voice.name', event.target.value);
+$('#voiceSpeed').value = localStorage.getItem('darthy.voice.speed') || '0.92';
+$('#voiceSpeed').oninput = (event) => localStorage.setItem('darthy.voice.speed', event.target.value);
+$('#testVoice').onclick = () => speak('Boa noite. Sistemas operacionais. Estou à sua disposição. Como posso ajudar?');
 
 function resize() {
   const textarea = $('#messageInput'); textarea.style.height = 'auto';
