@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: darthy-ai
+    runtime: node
+    plan: free
+    branch: feature/personality-jarvis-edith
+    buildCommand: npm install --ignore-scripts
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-6.2-astra
