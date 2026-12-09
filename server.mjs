@@ -65,7 +65,8 @@ const server = http.createServer(async (request, response) => {
 
   if (requestPath === '/api/health' || requestPath === '/.netlify/functions/health') {
     if (request.method !== 'GET') return json(response, 405, { ok: false, error: 'Método não permitido.' });
-    return json(response, 200, { ok: true, service: 'darthy', provider: 'openai', aiConfigured: Boolean(process.env.OPENAI_API_KEY), model: process.env.OPENAI_MODEL || 'gpt-6.2-astra' });
+    const configured = Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
+    return json(response, 200, { ok: true, service: 'darthy', provider: 'cloudflare-workers-ai', aiConfigured: configured, model: process.env.CLOUDFLARE_AI_MODEL || '@cf/meta/llama-3.2-3b-instruct' });
   }
   if (requestPath === '/api/chat' || requestPath === '/.netlify/functions/chat') {
     if (request.method !== 'POST') return json(response, 405, { ok: false, error: 'Método não permitido.' });
