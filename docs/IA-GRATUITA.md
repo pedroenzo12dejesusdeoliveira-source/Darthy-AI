@@ -6,7 +6,7 @@ O backend usa Cloudflare Workers AI pela REST API e não depende de créditos da
 
 - `CLOUDFLARE_ACCOUNT_ID`: ID da conta Cloudflare.
 - `CLOUDFLARE_API_TOKEN`: token privado com permissões Workers AI Read e Workers AI Edit.
-- `CLOUDFLARE_AI_MODEL`: opcional; padrão `@cf/meta/llama-3.2-3b-instruct`.
+- `CLOUDFLARE_AI_MODEL`: opcional; padrão `@cf/zai-org/glm-4.7-flash`.
 
 O token deve ficar somente no Render. Não o envie por chat nem o coloque no GitHub.
 
