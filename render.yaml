@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: darthy-ai
+    runtime: node
+    plan: free
+    branch: feature/personality-jarvis-edith
+    buildCommand: npm install --ignore-scripts
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: CLOUDFLARE_AI_MODEL
+        value: "@cf/zai-org/glm-4.7-flash"

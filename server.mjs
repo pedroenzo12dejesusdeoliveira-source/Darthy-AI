@@ -42,8 +42,18 @@ async function handleChat(request, response) {
     const result = await answerChat(body.messages, { search: body.search === true });
     return json(response, 200, { ok: true, ...result });
   } catch (error) {
-    console.error('D.A.R.T.H.Y. chat error:', error.message);
-    return json(response, error.statusCode || 502, { ok: false, error: error.statusCode === 503 || error.statusCode === 400 || error.statusCode === 413 ? error.message : error.statusCode === 429 ? 'A API atingiu um limite temporário. Aguarde um pouco e tente novamente.' : 'Não consegui concluir a resposta agora. Verifique a configuração do servidor e tente novamente.' });
+    // Nunca registrar mensagens brutas da API: elas podem conter identificadores ou segredos.
+    console.error('D.A.R.T.H.Y. chat error:', {
+      statusCode: Number.isInteger(error.statusCode) ? error.statusCode : 502,
+      code: typeof error.code === 'string' ? error.code.slice(0, 80) : 'internal_error',
+    });
+    const status = error.statusCode || 502;
+    const publicMessage = error.publicMessage
+      || (status === 503 || status === 400 || status === 413 ? error.message
+        : status === 429 ? 'O limite gratuito de solicitações foi atingido. Aguarde um pouco e tente novamente.'
+        : status === 504 ? 'A conexão com a IA demorou demais. Tente novamente.'
+        : 'Não consegui concluir a resposta. Verifique a configuração do servidor.');
+    return json(response, status, { ok: false, error: publicMessage });
   }
 }
 
@@ -54,7 +64,8 @@ const server = http.createServer(async (request, response) => {
 
   if (requestPath === '/api/health' || requestPath === '/.netlify/functions/health') {
     if (request.method !== 'GET') return json(response, 405, { ok: false, error: 'Método não permitido.' });
-    return json(response, 200, { ok: true, service: 'darthy', provider: 'openai', aiConfigured: Boolean(process.env.OPENAI_API_KEY), model: process.env.OPENAI_MODEL || 'gpt-6.2-astra' });
+    const configured = Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
+    return json(response, 200, { ok: true, service: 'darthy', provider: 'cloudflare-workers-ai', aiConfigured: configured, model: process.env.CLOUDFLARE_AI_MODEL || '@cf/zai-org/glm-4.7-flash' });
   }
   if (requestPath === '/api/chat' || requestPath === '/.netlify/functions/chat') {
     if (request.method !== 'POST') return json(response, 405, { ok: false, error: 'Método não permitido.' });

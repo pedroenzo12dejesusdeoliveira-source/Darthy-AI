@@ -45,3 +45,30 @@ dialog input{width:100%;padding:13px;border-radius:10px;border:1px solid #34516b
 .dialog-orb{font-size:32px;color:var(--cyan)}.primary{width:100%;padding:13px;border:0;border-radius:10px;background:linear-gradient(100deg,#61dff0,#6d8cff);font-weight:700;color:#071421;cursor:pointer}
 .toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:#20364e;padding:10px 16px;border-radius:10px;color:white;opacity:0;pointer-events:none;transition:.2s;z-index:10}.toast.show{opacity:1}.typing{color:#83ddec;font-size:13px}
 @media(max-width:760px){.menu-btn{display:block}.sidebar{transform:translateX(-100%);transition:transform .22s;width:min(290px,85vw);z-index:8}.sidebar.open{transform:translateX(0)}.overlay.show{display:block;position:fixed;inset:68px 0 0;background:#0008;z-index:7}.main{margin:0;padding:88px 16px 165px}.composer-area{left:0;padding:12px 12px max(10px,env(safe-area-inset-bottom))}.welcome{margin:auto auto 28px}.orb-wrap{height:160px}.orb{width:96px;height:96px}.hint{display:none}.suggestions{gap:7px}.suggestion{font-size:12px;padding:9px 11px}}
+
+.voice-settings-btn{background:transparent;border:1px solid #29435e;color:#9feeff;border-radius:10px;width:36px;height:36px;font-size:19px;cursor:pointer}
+.voice-panel{position:absolute;right:14px;top:60px;width:min(320px,calc(100vw - 28px));padding:16px;display:grid;gap:10px;background:#101d30;border:1px solid #34516b;border-radius:14px;box-shadow:0 16px 45px #000b;z-index:12;color:#dcecff}
+.voice-panel[hidden]{display:none}
+.voice-panel strong{color:#9feeff;letter-spacing:.4px}
+.voice-panel label{font-size:12px;color:#a9bfd4}
+.voice-panel .voice-toggle{display:flex;align-items:center;gap:8px}
+.voice-panel select{width:100%;min-width:0;background:#091423;color:#eaf6ff;border:1px solid #34516b;border-radius:8px;padding:9px}
+.voice-panel input[type=range]{width:100%;accent-color:#62dff2}
+.voice-panel button{padding:9px;border:1px solid #3d647e;border-radius:9px;background:#142b42;color:#c8f8ff;cursor:pointer}
+.voice-panel small{font-size:10px;color:#8198b1;line-height:1.4}
+.speak-btn{margin:6px 0 0 42px;border:0;background:transparent;color:#8fdbea;font-size:11px;text-align:left;cursor:pointer;width:max-content}
+@media(max-width:760px){.voice-panel{right:8px;top:60px}}
+
+.weather-btn{background:transparent;border:1px solid #29435e;color:#ffe29a;border-radius:10px;width:36px;height:36px;font-size:18px;cursor:pointer}
+.weather-panel{position:absolute;right:58px;top:60px;width:min(340px,calc(100vw - 28px));padding:16px;background:#101d30;border:1px solid #34516b;border-radius:14px;box-shadow:0 16px 45px #000b;z-index:12;color:#dcecff}
+.weather-panel[hidden]{display:none}
+.weather-panel>strong{color:#ffe29a}
+.weather-panel p{font-size:12px;color:#b4c7d9;margin:7px 0}
+.weather-panel small{display:block;margin-top:12px;color:#8198b1;font-size:10px;line-height:1.45}
+.weather-time{font-size:11px;color:#8da8c1;margin:8px 0}
+.weather-now{display:flex;align-items:center;gap:12px;margin:8px 0}
+.weather-now strong{font-size:36px;color:#fff}
+.weather-now span{color:#a8dce8;font-size:13px}
+.weather-divider{height:1px;background:#29415b;margin:12px 0}
+.weather-panel button{margin-top:10px;padding:7px 12px;border:1px solid #3d647e;border-radius:8px;background:#142b42;color:#c8f8ff;cursor:pointer}
+@media(max-width:760px){.weather-panel{right:8px;top:60px}}
