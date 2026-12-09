@@ -112,3 +112,16 @@ test('answerChat rejects an invalid model identifier before making a request', a
     assert.equal(called, false);
   } finally { restore(); }
 });
+
+test('assistant prompt includes privacy guidance for optional device permissions', async () => {
+  const restore = setup();
+  try {
+    let requestBody;
+    globalThis.fetch = async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return new Response(JSON.stringify({ success: true, result: { response: 'Entendido.' } }), { status: 200 });
+    };
+    await answerChat([{ role: 'user', content: 'Como você usa localização e microfone?' }]);
+    assert.ok(requestBody.messages[0].content.includes('Não finja consciência'));
+  } finally { restore(); }
+});
