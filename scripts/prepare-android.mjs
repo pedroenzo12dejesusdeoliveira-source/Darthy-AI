@@ -26,4 +26,14 @@ for (const permission of permissions) {
 }
 
 await writeFile(manifestPath, manifest);
-console.log("Permissões Android necessárias adicionadas ao manifesto.");
+
+const variablesPath = "android/variables.gradle";
+let variables = await readFile(variablesPath, "utf8");
+variables = variables.replace("compileSdkVersion = 37", "compileSdkVersion = 36");
+variables = variables.replace("targetSdkVersion = 37", "targetSdkVersion = 36");
+if (!variables.includes("compileSdkVersion = 36") || !variables.includes("targetSdkVersion = 36")) {
+  throw new Error("Não foi possível ajustar compileSdk/targetSdk para API 36.");
+}
+await writeFile(variablesPath, variables);
+
+console.log("Permissões Android e SDK API 36 configurados.");
