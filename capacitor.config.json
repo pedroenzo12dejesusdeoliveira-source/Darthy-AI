@@ -1,0 +1,20 @@
+{
+  "appId": "com.pedroenzo.darthy",
+  "appName": "D.A.R.T.H.Y.",
+  "webDir": "public",
+  "server": {
+    "url": "https://darthy-ai-5sas.onrender.com",
+    "cleartext": false,
+    "allowNavigation": [
+      "darthy-ai-5sas.onrender.com"
+    ],
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "backgroundColor": "#080d18",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "loggingBehavior": "none",
+    "webContentsDebuggingEnabled": false
+  }
+}
