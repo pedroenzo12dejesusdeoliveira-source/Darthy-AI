@@ -47,6 +47,9 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Configure Android permissions
+        run: node scripts/prepare-android.mjs
+
       - name: Sync web application
         run: npx cap sync android
 
