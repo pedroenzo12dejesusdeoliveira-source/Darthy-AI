@@ -1,35 +1,62 @@
-# Plano de reconstrução Android do D.A.R.T.H.Y.
+# Reconstrução Android do D.A.R.T.H.Y.
 
 ## Objetivo
 
-Transformar o APK existente na referência funcional e visual para um projeto Android/Capacitor versionado junto ao código do D.A.R.T.H.Y., mantendo o site e o aplicativo ligados ao mesmo backend.
+Manter o APK como plataforma principal de evolução, com o site e o app compartilhando o mesmo backend e a mesma interface hospedada.
 
-## Estado confirmado
+## Inspeção do APK original
 
-- O repositório web atual tem backend Node.js e frontend em `public/`.
-- O site principal do app está hospedado em Render: `https://darthy-ai-5sas.onrender.com`.
-- O APK enviado é o único artefato Android disponível; o projeto-fonte original não foi fornecido.
-- O repositório ainda não contém `android/`, `capacitor.config.*` nem configuração de build Android.
+O APK fornecido foi inspecionado como arquivo Android. Os metadados identificáveis no manifesto incluem:
 
-## Estratégia
+- Nome exibido: `Darthy IA`
+- Versão: `1.0.1`
+- Application ID original: `com.webapp.darthyia.d8sj`
+- Wrapper: classes `com.webtoapk.template`, indicando um empacotador WebView/WebToAPK, não Capacitor.
+- O pacote contém recursos de launcher e uma configuração em `assets/config.json`, mas esse arquivo está codificado e não foi tratado como fonte editável do projeto.
 
-1. Preservar o APK enviado como referência e não substituir o aplicativo instalado até validar uma nova compilação.
-2. Identificar no APK original o applicationId, versão, certificado de assinatura, permissões, ícone e configuração do WebView.
-3. Criar o projeto Capacitor/Android no mesmo repositório, preservando o applicationId e a identidade visual quando tecnicamente possível.
-4. Manter o app conectado ao backend compartilhado, evitando duplicar a lógica de IA.
-5. Implementar voz ElevenLabs no backend com chave guardada apenas em variável de ambiente; o áudio de apresentação será um asset versionado no projeto e a voz dinâmica será servida por endpoint autenticado/limitado.
-6. Adicionar workflow GitHub Actions para testes web, build Android e publicação de artefatos APK. A distribuição automática será habilitada somente depois de configurar assinatura Android segura (keystore e senhas como GitHub Actions secrets).
-7. Validar instalação e atualização no dispositivo antes de publicar releases.
+O usuário não possui o projeto-fonte original nem a chave privada de assinatura. O APK original deve permanecer preservado e não será sobrescrito.
 
-## Bloqueios antes do primeiro APK substituto
+## Nova base Android
 
-- Confirmar o applicationId e o certificado de assinatura do APK original. Sem o mesmo applicationId e a mesma chave de assinatura, o Android não permitirá atualizar o app existente por cima; será necessário instalar como outro aplicativo.
-- Confirmar os recursos visuais originais que devem ser preservados.
-- A integração ElevenLabs ainda depende de `ELEVENLABS_API_KEY` no Render e da incorporação do MP3 de apresentação ao repositório. O MP3 enviado ainda não foi processado nem incorporado.
+A nova base usa Capacitor 9.1.1 e um application ID separado:
 
-## Política de publicação
+- Nome: `D.A.R.T.H.Y.`
+- Application ID novo: `com.pedroenzo.darthy`
+- Origem remota: `https://darthy-ai-5sas.onrender.com`
+- Fallback local: `public/offline.html`
+- Permissões declaradas no manifesto gerado: internet, microfone e localização aproximada/precisa.
 
-- Alterações no backend/frontend: deploy automático do site/servidor via Render, que também atualiza o conteúdo carregado pelo app quando ele usa o mesmo endereço remoto.
-- Alterações nativas: build Android pelo GitHub Actions e publicação de um novo APK assinado.
-- Nunca incluir API keys, keystore ou senhas no Git.
+O identificador é intencionalmente diferente do APK original. Como a chave de assinatura anterior não está disponível, o Android não aceitará uma atualização in-place do pacote antigo. O novo APK será instalado em paralelo.
+
+## Build automatizado
+
+O workflow `.github/workflows/android.yml`:
+
+1. Executa em pushes e pull requests para `main), ou manualmente.
+2. Usa Node.js 24, Java 21 e Android SDK.
+3. Instala Capacitor 9.1.1.
+4. Gera o projeto Android com `npx cap add android`.
+5. Aplica permissões nativas e sincroniza a aplicação web.
+6. Compila um APK debug e publica-o como artefato da execução do GitHub Actions por 30 dias.
+
+O projeto Android é gerado de forma reproduzível pelo workflow. Ainda não há um APK release assinado nem publicação automática em uma loja.
+
+## Sincronização site/app
+
+O app carrega o mesmo endereço HTTPS do Render. Assim, atualizações do frontend e do backend publicadas no Render ficam disponíveis no app sem recompilar o APK. Alterações nativas, como plugins, permissões, ícones, notificações ou código Kotlin, exigem uma nova compilação Android.
+
+## Voz ElevenLabs
+
+A integração de voz permanece pendente:
+
+- A variável `ELEVENLABS_API_KEY` precisa estar configurada no Render.
+- O MP3 de apresentação enviado ainda precisa ser incorporado como asset e testado.
+- A voz dinâmica deve ser servida pelo backend, sem expor a chave ElevenLabs no cliente.
+- O leitor nativo/browser continuará como fallback se a API de voz falhar.
+
+## Segurança e publicação
+
+- Nunca versionar API keys, keystores ou senhas.
+- A assinatura release futura deverá usar uma chave nova, guardada como GitHub Actions secrets.
+- Não remover nem substituir o APK original.
 - Não alterar o antigo site Netlify.
