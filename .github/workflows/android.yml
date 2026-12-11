@@ -45,7 +45,7 @@ jobs:
           npm install --no-save --package-lock=false \
             @capacitor/core@8.0.0 \
             @capacitor/cli@8.0.0 \
-            @capacitor/android@8.0.0
+            @capacitor/android@8.0.0 \\\n            @capacitor-community/text-to-speech@8.0.2 \\\n            esbuild@0.27.0
 
       - name: Prepare local inference runtime
         run: node scripts/copy-transformers-runtime.mjs
