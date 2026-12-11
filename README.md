@@ -15,6 +15,7 @@ O APK é uma compilação debug ARM64. Como este repositório é privado, entre 
 - Conversa com o núcleo de IA Cloudflare Workers AI.
 - Núcleo local leve para funções básicas sem internet.
 - Modelo generativo local opcional Qwen2.5-0.5B-Instruct, baixado sob demanda no aparelho.
+- Runtime Transformers.js empacotado com ONNX Runtime WebAssembly para evitar imports de dependências ausentes no WebView Android.
 - Histórico de conversas salvo localmente no navegador.
 - Voz neural personalizada **Voz do Darthy** via ElevenLabs quando a chave de API estiver configurada; Text-to-Speech nativo do Android como alternativa offline; ditado conforme o serviço de reconhecimento do Android/navegador.
 - Consulta opcional de clima, hora local e previsão para amanhã com permissão de localização.
