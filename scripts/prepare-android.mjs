@@ -28,7 +28,7 @@ for (const permission of permissions) {
 
 if (!manifest.includes('android:name="android.hardware.camera.any"')) {
   const applicationTag = manifest.indexOf("<application");
-  manifest = manifest.slice(0, applicationTag) + '    <uses-feature android:name="android.hardware.camera.any" android:required="false" />\\n' + manifest.slice(applicationTag);
+  manifest = manifest.slice(0, applicationTag) + '    <uses-feature android:name="android.hardware.camera.any" android:required="false" />\n' + manifest.slice(applicationTag);
 }
 
 await writeFile(manifestPath, manifest);
