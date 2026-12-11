@@ -353,7 +353,7 @@ $('#offlineAiButton').onclick = () => {
 $('#prepareOfflineAI').onclick = async () => {
   if (!window.DarthyLocalLLM) { toast('O módulo de IA local não foi carregado.'); return; }
   if (!navigator.onLine) { toast('Conecte-se à internet para baixar o modelo pela primeira vez.'); return; }
-  if (!confirm('Baixar o modelo local de IA? Os pesos do modelo têm aproximadamente 483 MB; reserve cerca de 650 MB livres para o modelo e arquivos auxiliares. Ele só será iniciado com sua confirmação.')) return;
+  if (!confirm('Baixar o modelo local de IA? Os pesos têm cerca de 483 MB com GPU ou 512 MB no modo CPU; reserve aproximadamente 700 MB livres para o modelo e arquivos auxiliares. Ele só será iniciado com sua confirmação.')) return;
   const button = $('#prepareOfflineAI');
   const progress = $('#offlineAiProgress');
   const status = $('#offlineAiStatus');
