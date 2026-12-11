@@ -34,14 +34,14 @@ if (!manifest.includes('android:name="android.hardware.camera.any"')) {
 
 await writeFile(manifestPath, manifest);
 
-// Capacitor 9 requires Android API 37 and a minimum Android SDK of 26.
+// Capacitor 8 supports Android API 36 and a minimum Android SDK of 24.
 const variablesPath = "android/variables.gradle";
 let variables = await readFile(variablesPath, "utf8");
-variables = variables.replace(/minSdkVersion\s*=\s*\d+/, "minSdkVersion = 26");
-variables = variables.replace(/compileSdkVersion\s*=\s*\d+/, "compileSdkVersion = 37");
-variables = variables.replace(/targetSdkVersion\s*=\s*\d+/, "targetSdkVersion = 37");
-if (!variables.includes("minSdkVersion = 26") || !variables.includes("compileSdkVersion = 37") || !variables.includes("targetSdkVersion = 37")) {
-  throw new Error("Não foi possível configurar minSdk 26, compileSdk 37 e targetSdk 37.");
+variables = variables.replace(/minSdkVersion\s*=\s*\d+/, "minSdkVersion = 24");
+variables = variables.replace(/compileSdkVersion\s*=\s*\d+/, "compileSdkVersion = 36");
+variables = variables.replace(/targetSdkVersion\s*=\s*\d+/, "targetSdkVersion = 36");
+if (!variables.includes("minSdkVersion = 24") || !variables.includes("compileSdkVersion = 36") || !variables.includes("targetSdkVersion = 36")) {
+  throw new Error("Não foi possível configurar minSdk 24, compileSdk 36 e targetSdk 36.");
 }
 await writeFile(variablesPath, variables);
 
@@ -55,4 +55,4 @@ if (!appGradle.includes("abiFilters")) {
 }
 await writeFile(appGradlePath, appGradle);
 
-console.log("Permissões de rede/câmera configuradas; Android API 37, minSdk 26 e ABI arm64-v8a.");
+console.log("Permissões de rede/câmera configuradas; Android API 36, minSdk 24 e ABI arm64-v8a.");
