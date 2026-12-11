@@ -1,28 +1,32 @@
 const $ = (selector) => document.querySelector(selector);
 const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, voices: [], weatherSummary: '', recognition: null, webSearch: false, currentAudio: null, ttsNoticeShown: false };
 const STORE = 'darthy.simple.v1';
+const IS_NATIVE_APP = Boolean(window.Capacitor?.isNativePlatform?.() || location.hostname === 'localhost');
+const API_BASE = IS_NATIVE_APP ? (document.querySelector('meta[name="darthy-api-base"]')?.content || '') : '';
+const apiUrl = (path) => API_BASE + path;
 
 
 async function checkConnection() {
   const status = $('#connectionStatus');
   if (!status) return;
   try {
-    const response = await fetch('/api/health', { cache: 'no-store' });
+    if (navigator.onLine === false) throw new Error('offline');
+    const response = await fetch(apiUrl('/api/health'), { cache: 'no-store' });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.ok !== true) throw new Error('offline');
     status.textContent = 'ONLINE';
     status.title = 'Servidor do D.A.R.T.H.Y. acessível pela internet.';
     status.parentElement.classList.remove('offline');
   } catch {
-    status.textContent = 'SEM CONEXÃO';
-    status.title = 'Não consegui alcançar o servidor do D.A.R.T.H.Y. Verifique Wi-Fi ou dados móveis.';
+    status.textContent = 'MODO LOCAL';
+    status.title = 'O núcleo online está indisponível. O D.A.R.T.H.Y. continua disponível com funções locais.';
     status.parentElement.classList.add('offline');
   }
 }
 window.addEventListener('online', checkConnection);
 window.addEventListener('offline', () => {
   const status = $('#connectionStatus');
-  if (status) { status.textContent = 'SEM CONEXÃO'; status.title = 'O Android informou que não há conexão de rede.'; status.parentElement.classList.add('offline'); }
+  if (status) { status.textContent = 'MODO LOCAL'; status.title = 'O Android informou que não há conexão. O núcleo local permanece disponível.'; status.parentElement.classList.add('offline'); }
 });
 
 function load() {
@@ -104,6 +108,9 @@ function render() {
       const tools = document.createElement('div'); tools.className = 'msg-tools';
       const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = '✎ Editar'; edit.onclick = () => editMessage(index);
       tools.append(edit); wrap.append(tools);
+    }
+    if (message.mode === 'offline') {
+      const modeTag = document.createElement('span'); modeTag.className = 'mode-tag'; modeTag.textContent = 'MODO LOCAL · OFFLINE'; wrap.append(modeTag);
     }
     messages.append(wrap);
   });
@@ -214,7 +221,7 @@ async function send(retry = false) {
     state.webSearch = false;
     const searchButton = $('#webSearchToggle');
     if (searchButton) { searchButton.classList.remove('active'); searchButton.setAttribute('aria-pressed', 'false'); }
-    const response = await fetch('/api/chat', {
+    const response = await fetch(apiUrl('/api/chat'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history, search: requestedSearch })
     });
     const data = await response.json().catch(() => ({}));
@@ -226,7 +233,9 @@ async function send(retry = false) {
     chat.messages.push({ role: 'assistant', content: String(data.message || ''), sources });
     if ($('#voiceEnabled')?.checked) speak(String(data.message || ''));
   } catch (error) {
-    chat.messages.push({ role: 'notice', content: error.message || 'Não consegui conectar ao núcleo de IA. Sua mensagem continua salva.' });
+    const localReply = window.DarthyOffline?.reply(history, { hasAttachments: Boolean(window.DarthyAttachments?.hasAttachments?.()) });
+    if (localReply) chat.messages.push({ role: 'assistant', content: localReply, mode: 'offline' });
+    else chat.messages.push({ role: 'notice', content: error.message || 'O núcleo online está indisponível. Sua mensagem continua salva.' });
   } finally {
     state.sending = false; $('#sendBtn').disabled = false; save(); render();
   }
@@ -240,7 +249,7 @@ async function speak(text) {
   }
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   try {
-    const response = await fetch('/api/tts', {
+    const response = await fetch(apiUrl('/api/tts'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: String(text).slice(0, 4000), speed: Number($('#voiceSpeed')?.value || 0.92) })
