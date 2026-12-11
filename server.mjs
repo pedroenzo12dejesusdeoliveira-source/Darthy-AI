@@ -10,6 +10,18 @@ const publicPrefix = `${publicRoot}${path.sep}`;
 const port = Number(process.env.PORT || 3000);
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon' };
 const buckets = new Map();
+const allowedAppOrigins = new Set(['https://localhost', 'http://localhost', 'capacitor://localhost']);
+
+function applyAppCors(request, response) {
+  const origin = request.headers.origin;
+  if (origin && allowedAppOrigins.has(origin)) {
+    response.setHeader('Access-Control-Allow-Origin', origin);
+    response.setHeader('Vary', 'Origin');
+    response.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    response.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    response.setHeader('Access-Control-Max-Age', '86400');
+  }
+}
 
 function json(response, status, body) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -98,6 +110,12 @@ async function handleSpeech(request, response) {
 }
 
 const server = http.createServer(async (request, response) => {
+  applyAppCors(request, response);
+  if (request.method === 'OPTIONS') {
+    response.writeHead(204);
+    response.end();
+    return;
+  }
   let requestPath;
   try { requestPath = decodeURIComponent((request.url || '/').split('?')[0]); }
   catch { return json(response, 400, { ok: false, error: 'URL inválida.' }); }
