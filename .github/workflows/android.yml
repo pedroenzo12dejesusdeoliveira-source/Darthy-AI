@@ -38,14 +38,14 @@ jobs:
             exit 1
           fi
           yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" "platforms;android-37" "build-tools;36.0.0" "platform-tools"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
       - name: Install Capacitor toolchain
         run: |
           npm install --no-save --package-lock=false \
-            @capacitor/core@9.1.1 \
-            @capacitor/cli@9.1.1 \
-            @capacitor/android@9.1.1
+            @capacitor/core@8.0.0 \
+            @capacitor/cli@8.0.0 \
+            @capacitor/android@8.0.0
 
       - name: Generate Android project
         run: npx cap add android
