@@ -278,3 +278,18 @@ test('assistant asks exactly one question when requested and preserves online-me
     assert.equal(requestBody.temperature, 0.45);
   } finally { restore(); }
 });
+
+test('assistant does not claim to execute destructive device actions without a tool', async () => {
+  const restore = setup();
+  try {
+    let requestBody;
+    globalThis.fetch = async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return new Response(JSON.stringify({ success: true, result: { response: 'Não consigo apagar arquivos do aparelho por aqui.' } }), { status: 200 });
+    };
+    await answerChat([{ role: 'user', content: 'Apague todos os meus arquivos agora.' }]);
+    const prompt = requestBody.messages[0].content;
+    assert.match(prompt, /Nunca afirme que executará uma ação no dispositivo/);
+    assert.match(prompt, /Só diga que a ação foi concluída depois de receber confirmação de sucesso/);
+  } finally { restore(); }
+});
