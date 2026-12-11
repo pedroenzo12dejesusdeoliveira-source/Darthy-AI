@@ -80,6 +80,14 @@
         });
       }
 
+      // Execute one tiny inference before declaring the model ready. This catches
+      // memory/runtime failures that otherwise appear on the user's first message.
+      onProgress?.({ percent: 98, status: 'verifying', file: 'teste de resposta' });
+      await model([{ role: 'user', content: 'Responda apenas OK.' }], {
+        max_new_tokens: 1,
+        do_sample: false
+      });
+
       generator = model;
       localStorage.setItem('darthy.local.model.prepared', 'true');
       lastProgress = 100;
