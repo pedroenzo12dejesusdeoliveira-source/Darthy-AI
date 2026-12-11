@@ -235,10 +235,11 @@ async function send(retry = false) {
     if ($('#voiceEnabled')?.checked) speak(String(data.message || ''));
   } catch (error) {
     let localReply = '';
-    if (window.DarthyLocalLLM?.isPrepared?.()) {
+    const hasAttachments = Boolean(chat.messages.at(-1)?.attachments?.length || window.DarthyAttachments?.hasAttachments?.());
+    if (!hasAttachments && window.DarthyLocalLLM?.isPrepared?.()) {
       try { localReply = await window.DarthyLocalLLM.reply(history); } catch { /* Usa o núcleo local leve como fallback. */ }
     }
-    if (!localReply) localReply = window.DarthyOffline?.reply(history, { hasAttachments: Boolean(window.DarthyAttachments?.hasAttachments?.()) }) || '';
+    if (!localReply) localReply = window.DarthyOffline?.reply(history, { hasAttachments }) || '';
     if (localReply) chat.messages.push({ role: 'assistant', content: localReply, mode: 'offline' });
     else chat.messages.push({ role: 'notice', content: error.message || 'O núcleo online está indisponível. Sua mensagem continua salva.' });
   } finally {
