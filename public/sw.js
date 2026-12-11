@@ -1,5 +1,5 @@
-const CACHE_NAME = 'darthy-shell-v1';
-const SHELL = ['/', '/index.html', '/style.css', '/offline-engine.js', '/app.js', '/multimodal.js'];
+const CACHE_NAME = 'darthy-shell-v2';
+const SHELL = ['/', '/index.html', '/style.css', '/offline-engine.js', '/local-llm.js', '/app.js', '/multimodal.js'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
