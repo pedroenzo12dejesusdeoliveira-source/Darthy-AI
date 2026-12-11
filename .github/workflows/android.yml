@@ -61,6 +61,8 @@ jobs:
           node --check public/local-llm.js
           node --check public/multimodal.js
           node --check public/offline-engine.js
+          node --check public/sw.js
+          npm test
 
       - name: Prepare local inference runtime
         run: node scripts/copy-transformers-runtime.mjs
