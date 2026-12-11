@@ -48,6 +48,16 @@ function render() {
       const avatar = document.createElement('div'); avatar.className = 'avatar'; avatar.textContent = message.role === 'notice' ? '!' : 'D'; row.append(avatar);
     }
     const bubble = document.createElement('div'); bubble.className = 'bubble'; bubble.textContent = message.content; row.append(bubble);
+    if (message.role === 'user' && Array.isArray(message.attachments) && message.attachments.length) {
+      const attachmentList = document.createElement('div'); attachmentList.className = 'sent-attachments';
+      for (const attachment of message.attachments.slice(0, 5)) {
+        const chip = document.createElement('span'); chip.className = 'sent-attachment';
+        const symbol = attachment.kind === 'image' ? '▧' : attachment.kind === 'video' ? '▶' : attachment.kind === 'document' ? 'PDF' : '▤';
+        chip.textContent = symbol + ' ' + String(attachment.name || 'Arquivo').slice(0, 80);
+        attachmentList.append(chip);
+      }
+      wrap.append(attachmentList);
+    }
     const wrap = document.createElement('div'); wrap.append(row);
     if (message.role === 'assistant') {
       const speakButton = document.createElement('button'); speakButton.type = 'button'; speakButton.className = 'speak-btn';
@@ -166,7 +176,8 @@ async function send(retry = false) {
   if (!active()) fresh();
   const chat = active();
   if (!retry) {
-    chat.messages.push({ role: 'user', content: messageContent });
+    const attachmentSummaries = window.DarthyAttachments?.getSummaries?.() || [];
+    chat.messages.push({ role: 'user', content: messageContent, attachments: attachmentSummaries });
     if (chat.title === 'Nova conversa') chat.title = messageContent.slice(0, 32) + (messageContent.length > 32 ? '…' : '');
     input.value = ''; resize();
   }
