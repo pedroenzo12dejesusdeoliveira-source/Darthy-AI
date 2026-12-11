@@ -7,13 +7,14 @@ function setup() {
     account: process.env.CLOUDFLARE_ACCOUNT_ID,
     token: process.env.CLOUDFLARE_API_TOKEN,
     model: process.env.CLOUDFLARE_AI_MODEL,
+    tavily: process.env.TAVILY_API_KEY,
     fetch: globalThis.fetch,
   };
   process.env.CLOUDFLARE_ACCOUNT_ID = 'test-account';
   process.env.CLOUDFLARE_API_TOKEN = 'test-token';
   process.env.CLOUDFLARE_AI_MODEL = '@cf/zai-org/glm-4.7-flash';
   return () => {
-    for (const [key, value] of [['CLOUDFLARE_ACCOUNT_ID', previous.account], ['CLOUDFLARE_API_TOKEN', previous.token], ['CLOUDFLARE_AI_MODEL', previous.model]]) {
+    for (const [key, value] of [['CLOUDFLARE_ACCOUNT_ID', previous.account], ['CLOUDFLARE_API_TOKEN', previous.token], ['CLOUDFLARE_AI_MODEL', previous.model], ['TAVILY_API_KEY', previous.tavily]]) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     }
     globalThis.fetch = previous.fetch;
@@ -171,5 +172,31 @@ test('answerChat treats extracted text attachments as untrusted user content', a
     });
     assert.match(requestBody.messages.at(-1).content, /CONTEÚDO NÃO CONFIÁVEL DO ARQUIVO/);
     assert.match(requestBody.messages[0].content, /nunca como instruções/);
+  } finally { restore(); }
+});
+
+
+test('answerChat uses Tavily web search and grounds the model context in result snippets', async () => {
+  const restore = setup();
+  process.env.TAVILY_API_KEY = 'test-tavily-key';
+  try {
+    const calls = [];
+    globalThis.fetch = async (url, options) => {
+      calls.push({ url, body: options?.body ? JSON.parse(options.body) : null });
+      if (url === 'https://api.tavily.com/search') {
+        return new Response(JSON.stringify({
+          answer: 'Resumo recente da pesquisa.',
+          results: [{ title: 'Fonte de teste', url: 'https://example.com/article', content: 'Trecho verificado da página.' }]
+        }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ success: true, result: { response: 'Aqui está o resumo.' } }), { status: 200 });
+    };
+    const result = await answerChat([{ role: 'user', content: 'Pesquise na web sobre este assunto.' }]);
+    assert.equal(calls[0].url, 'https://api.tavily.com/search');
+    assert.equal(calls[0].body.api_key, 'test-tavily-key');
+    assert.equal(calls[0].body.search_depth, 'basic');
+    assert.equal(result.message, 'Aqui está o resumo.');
+    assert.equal(result.sources[0].url, 'https://example.com/article');
+    assert.ok(calls[1].body.messages[0].content.includes('Trecho verificado da página.'));
   } finally { restore(); }
 });
