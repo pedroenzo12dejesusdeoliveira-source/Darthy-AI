@@ -85,7 +85,12 @@ async function handleSpeech(request, response) {
       const upstream = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(voiceId) + '?output_format=mp3_22050_32', {
         method: 'POST',
         headers: { 'xi-api-key': apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, model_id: modelId, language_code: 'pt', voice_settings: { speed }, apply_text_normalization: 'auto' }),
+        body: JSON.stringify({
+          text, model_id: modelId, language_code: 'pt',
+          // Eleven v4 does not accept the legacy speed voice setting.
+          ...(modelId === 'eleven_v4' ? {} : { voice_settings: { speed } }),
+          apply_text_normalization: 'auto'
+        }),
         signal: controller.signal
       });
       if (!upstream.ok) {
