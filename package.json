@@ -9,10 +9,12 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "npx netlify-cli dev",
-    "test": "node --test"
+    "test": "node --test",
+    "prestart": "node scripts/copy-transformers-runtime.mjs"
   },
   "dependencies": {
     "mammoth": "1.13.1",
-    "pdf-parse": "2.4.5"
+    "pdf-parse": "2.4.5",
+    "@huggingface/transformers": "4.3.2"
   }
 }
