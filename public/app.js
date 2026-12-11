@@ -244,8 +244,10 @@ async function send(retry = false) {
       try { localReply = await window.DarthyLocalLLM.reply(history); } catch { /* Usa o núcleo local leve como fallback. */ }
     }
     if (!localReply) localReply = window.DarthyOffline?.reply(history, { hasAttachments }) || '';
-    if (localReply) chat.messages.push({ role: 'assistant', content: localReply, mode: 'offline' });
-    else chat.messages.push({ role: 'notice', content: error.message || 'O núcleo online está indisponível. Sua mensagem continua salva.' });
+    if (localReply) {
+      chat.messages.push({ role: 'assistant', content: localReply, mode: 'offline' });
+      if ($('#voiceEnabled')?.checked) speak(localReply);
+    } else chat.messages.push({ role: 'notice', content: error.message || 'O núcleo online está indisponível. Sua mensagem continua salva.' });
   } finally {
     state.sending = false; $('#sendBtn').disabled = false; save(); render();
   }
@@ -253,55 +255,53 @@ async function send(retry = false) {
 
 async function speak(text) {
   if (!text) return;
+  const content = String(text).slice(0, 4000);
   if (state.currentAudio) {
     state.currentAudio.pause();
     state.currentAudio = null;
   }
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-  try {
-    const response = await fetch(apiUrl('/api/tts'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: String(text).slice(0, 4000), speed: Number($('#voiceSpeed')?.value || 0.92) })
-    });
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      if (response.status === 503 && !state.ttsNoticeShown) {
-        toast('Voz personalizada ainda não configurada. Usando a voz alternativa do aparelho.');
-        state.ttsNoticeShown = true;
-      }
-      throw new Error(data.error || 'A voz personalizada está indisponível.');
-    }
-    const blob = await response.blob();
-    const audioUrl = URL.createObjectURL(blob);
-    const audio = new Audio(audioUrl);
-    state.currentAudio = audio;
-    audio.onended = () => {
-      URL.revokeObjectURL(audioUrl);
-      if (state.currentAudio === audio) state.currentAudio = null;
-    };
-    audio.onerror = () => {
-      URL.revokeObjectURL(audioUrl);
-      if (state.currentAudio === audio) state.currentAudio = null;
-      toast('Não consegui reproduzir o áudio personalizado.');
-    };
-    await audio.play();
-    return;
-  } catch {
-    if (!('speechSynthesis' in window)) {
-      toast('A voz personalizada está indisponível e este navegador não oferece voz alternativa.');
-      return;
-    }
-    const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 4000));
+  // A voz do sistema é a opção principal: funciona sem enviar a conversa
+  // para outro serviço e pode continuar disponível em modo avião.
+  if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(content);
     utterance.lang = 'pt-BR';
     utterance.rate = Number($('#voiceSpeed')?.value || 0.92);
-    utterance.pitch = 0.78;
+    utterance.pitch = 0.88;
     const selected = $('#voiceSelect')?.value;
     const voice = state.voices.find((item) => item.name === selected);
     if (voice) utterance.voice = voice;
-    utterance.onerror = () => toast('Não consegui reproduzir a voz neste dispositivo.');
+    utterance.onerror = () => toast('Não consegui reproduzir a voz. Confira se há uma voz em português instalada no Android.');
     window.speechSynthesis.speak(utterance);
+    return;
   }
+  // Fallback remoto somente quando o dispositivo não oferece síntese local.
+  if (navigator.onLine !== false) {
+    try {
+      const response = await fetch(apiUrl('/api/tts'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: content, speed: Number($('#voiceSpeed')?.value || 0.92) })
+      });
+      if (!response.ok) throw new Error('Voz remota indisponível.');
+      const blob = await response.blob();
+      const audioUrl = URL.createObjectURL(blob);
+      const audio = new Audio(audioUrl);
+      state.currentAudio = audio;
+      audio.onended = () => {
+        URL.revokeObjectURL(audioUrl);
+        if (state.currentAudio === audio) state.currentAudio = null;
+      };
+      audio.onerror = () => {
+        URL.revokeObjectURL(audioUrl);
+        if (state.currentAudio === audio) state.currentAudio = null;
+        toast('Não consegui reproduzir o áudio remoto.');
+      };
+      await audio.play();
+      return;
+    } catch { /* Não há voz remota configurada; mantém a experiência honesta. */ }
+  }
+  toast('Este aparelho não oferece síntese de voz local e a voz online está indisponível.');
 }
 function loadVoices() {
   if (!('speechSynthesis' in window)) return;
