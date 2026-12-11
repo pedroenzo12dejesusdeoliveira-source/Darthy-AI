@@ -1,16 +1,31 @@
 # Voz do D.A.R.T.H.Y.
 
-## Implementação inicial
+## Voz neural personalizada
 
-A interface oferece:
+A voz principal escolhida para o D.A.R.T.H.Y. é **Voz do Darthy**, salva no workspace ElevenLabs.
+
+- Voice ID: `HqIWCdUxvd9O75OiTzWa`
+- Modelo configurado: `eleven_v4`
+- Uso: síntese neural online pelo endpoint protegido `/api/tts`.
+- A chave da ElevenLabs fica somente nas variáveis de ambiente do Render, nunca no APK, no GitHub ou no chat.
+
+Quando `ELEVENLABS_API_KEY` estiver configurada e houver conexão, o app usa essa voz nas respostas faladas e no botão de teste. O texto é enviado ao backend do D.A.R.T.H.Y., que chama a ElevenLabs e devolve o áudio ao aplicativo.
+
+## Alternativa gratuita/offline
+
+Sem internet, sem chave ou quando a API neural estiver indisponível, o aplicativo usa o mecanismo Text-to-Speech nativo do Android, por meio do plugin Capacitor Community.
+
+A interface lista as vozes que o Android disponibiliza e permite abrir a configuração/instalação de dados de fala. Para uma voz em português funcionar offline, o pacote de voz pt-BR precisa estar instalado no aparelho.
+
+## Controles
+
 - Leitura individual das respostas pelo botão **Ouvir**.
-- Opção de leitura automática de novas respostas.
-- Seleção entre as vozes instaladas no Android/navegador.
+- Leitura automática opcional.
+- Voz neural do D.A.R.T.H.Y. como primeira opção online.
+- Seleção de voz alternativa instalada no Android.
 - Controle de velocidade.
 - Preferências guardadas localmente no dispositivo.
 
-A síntese usa primeiro a API SpeechSynthesis do próprio navegador/dispositivo. Assim, a leitura funciona tanto online quanto offline, desde que o Android tenha uma voz pt-BR instalada e disponível sem rede. O timbre, a disponibilidade de vozes masculinas em português e a qualidade variam conforme o mecanismo de voz instalado. O app guarda a escolha e a velocidade localmente. O fallback remoto só é tentado se o aparelho não oferecer síntese local.
+## Ditado
 
-## Evolução para voz neural
-
-A voz David da biblioteca ElevenLabs não está habilitada pela API gratuita usada neste projeto. Portanto, não afirmamos que essa voz está ativa. A voz do Android é a opção gratuita principal. Para ditado por voz, o navegador usa o serviço de reconhecimento de fala disponível no Android; para ditado sem internet, o usuário precisa baixar o idioma português no mecanismo de reconhecimento do aparelho, se ele oferecer essa opção. A disponibilidade varia por versão do Android e pelo provedor de voz instalado.
+O ditado depende do serviço de reconhecimento de fala disponível no Android/navegador. O reconhecimento offline depende de o aparelho oferecer e ter instalado o pacote correspondente.
