@@ -28,6 +28,7 @@
         progress_callback: (info) => progress(info, onProgress)
       });
       generator = model;
+      localStorage.setItem('darthy.local.model.prepared', 'true');
       lastProgress = 100;
       try { await navigator.storage?.persist?.(); } catch {}
       return generator;
@@ -72,6 +73,7 @@
     modelSize: MODEL_SIZE_LABEL,
     prepare,
     reply,
-    isReady: () => Boolean(generator)
+    isReady: () => Boolean(generator),
+    isPrepared: () => localStorage.getItem('darthy.local.model.prepared') === 'true'
   };
 })();
