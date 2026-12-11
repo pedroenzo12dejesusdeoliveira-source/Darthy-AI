@@ -1,5 +1,5 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, voices: [], weatherSummary: '', recognition: null };
+const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, voices: [], weatherSummary: '', recognition: null, webSearch: false, currentAudio: null, ttsNoticeShown: false };
 const STORE = 'darthy.simple.v1';
 
 function load() {
@@ -187,8 +187,12 @@ async function send(retry = false) {
   try {
     const history = chat.messages.filter((message) => message.role === 'user' || message.role === 'assistant')
       .map((message) => ({ role: message.role, content: message.content }));
+    const requestedSearch = state.webSearch;
+    state.webSearch = false;
+    const searchButton = $('#webSearchToggle');
+    if (searchButton) { searchButton.classList.remove('active'); searchButton.setAttribute('aria-pressed', 'false'); }
     const response = await fetch('/api/chat', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history })
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history, search: requestedSearch })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) throw new Error(data.error || ('Falha ao conversar (HTTP ' + response.status + ').'));
@@ -205,18 +209,57 @@ async function send(retry = false) {
   }
 }
 
-function speak(text) {
-  if (!('speechSynthesis' in window) || !text) { toast('A leitura por voz não está disponível neste navegador.'); return; }
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 4000));
-  utterance.lang = 'pt-BR';
-  utterance.rate = Number($('#voiceSpeed')?.value || 0.92);
-  utterance.pitch = 0.78;
-  const selected = $('#voiceSelect')?.value;
-  const voice = state.voices.find((item) => item.name === selected);
-  if (voice) utterance.voice = voice;
-  utterance.onerror = () => toast('Não consegui reproduzir a voz neste dispositivo.');
-  window.speechSynthesis.speak(utterance);
+async function speak(text) {
+  if (!text) return;
+  if (state.currentAudio) {
+    state.currentAudio.pause();
+    state.currentAudio = null;
+  }
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  try {
+    const response = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: String(text).slice(0, 4000), speed: Number($('#voiceSpeed')?.value || 0.92) })
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 503 && !state.ttsNoticeShown) {
+        toast('Voz personalizada ainda não configurada. Usando a voz alternativa do aparelho.');
+        state.ttsNoticeShown = true;
+      }
+      throw new Error(data.error || 'A voz personalizada está indisponível.');
+    }
+    const blob = await response.blob();
+    const audioUrl = URL.createObjectURL(blob);
+    const audio = new Audio(audioUrl);
+    state.currentAudio = audio;
+    audio.onended = () => {
+      URL.revokeObjectURL(audioUrl);
+      if (state.currentAudio === audio) state.currentAudio = null;
+    };
+    audio.onerror = () => {
+      URL.revokeObjectURL(audioUrl);
+      if (state.currentAudio === audio) state.currentAudio = null;
+      toast('Não consegui reproduzir o áudio personalizado.');
+    };
+    await audio.play();
+    return;
+  } catch {
+    if (!('speechSynthesis' in window)) {
+      toast('A voz personalizada está indisponível e este navegador não oferece voz alternativa.');
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 4000));
+    utterance.lang = 'pt-BR';
+    utterance.rate = Number($('#voiceSpeed')?.value || 0.92);
+    utterance.pitch = 0.78;
+    const selected = $('#voiceSelect')?.value;
+    const voice = state.voices.find((item) => item.name === selected);
+    if (voice) utterance.voice = voice;
+    utterance.onerror = () => toast('Não consegui reproduzir a voz neste dispositivo.');
+    window.speechSynthesis.speak(utterance);
+  }
 }
 function loadVoices() {
   if (!('speechSynthesis' in window)) return;
@@ -258,6 +301,12 @@ function resize() {
   const textarea = $('#messageInput'); textarea.style.height = 'auto';
   textarea.style.height = Math.min(textarea.scrollHeight, 140) + 'px';
 }
+$('#webSearchToggle').onclick = () => {
+  state.webSearch = !state.webSearch;
+  $('#webSearchToggle').classList.toggle('active', state.webSearch);
+  $('#webSearchToggle').setAttribute('aria-pressed', String(state.webSearch));
+  toast(state.webSearch ? 'Pesquisa na web ativada para a próxima mensagem.' : 'Pesquisa na web desativada.');
+};
 $('#sendBtn').onclick = () => send();
 $('#messageInput').addEventListener('input', resize);
 $('#messageInput').addEventListener('keydown', (event) => {
