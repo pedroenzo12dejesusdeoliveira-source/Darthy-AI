@@ -446,8 +446,8 @@ $('#offlineAiButton').onclick = () => {
 };
 $('#prepareOfflineAI').onclick = async () => {
   if (!window.DarthyLocalLLM) { toast('O módulo de IA local não foi carregado.'); return; }
-  if (!navigator.onLine) { toast('Conecte-se à internet para baixar o modelo pela primeira vez.'); return; }
   const alreadyPrepared = window.DarthyLocalLLM.isPrepared?.();
+  if (!navigator.onLine && !alreadyPrepared) { toast('Conecte-se à internet para baixar o modelo pela primeira vez.'); return; }
   const question = alreadyPrepared
     ? 'Carregar e verificar o modelo local que já está armazenado neste aparelho?'
     : 'Baixar e preparar a IA local? O modelo usa aproximadamente 483 MB com GPU ou 512 MB no modo CPU. Reserve cerca de 700 MB livres.';
@@ -482,8 +482,8 @@ $('#prepareOfflineAI').onclick = async () => {
   }
 };
 if (window.DarthyLocalLLM?.isPrepared?.()) {
-  $('#offlineAiStatus').textContent = 'Os arquivos do modelo foram preparados anteriormente. Toque para carregar e verificar o motor nesta sessão.';
-  $('#prepareOfflineAI').textContent = 'Carregar IA offline';
+  $('#offlineAiStatus').textContent = 'O modelo já está armazenado. Ele será carregado automaticamente quando você enviar a primeira mensagem sem internet.';
+  $('#prepareOfflineAI').textContent = 'Verificar IA offline';
 }
 
 function resize() {
