@@ -29,12 +29,14 @@
       <section class="voice-panel" id="voicePanel" hidden aria-label="Configurações de voz">
         <strong>Voz do D.A.R.T.H.Y.</strong>
         <label class="voice-toggle"><input id="voiceEnabled" type="checkbox"> Ler respostas automaticamente</label>
-        <label>Voz principal: <strong>Voz do D.A.R.T.H.Y. · neural ElevenLabs (online)</strong></label>\n        <label>Alternativa gratuita/offline: <strong>voz instalada no Android</strong></label>
+        <label>Voz principal: <strong>Voz do D.A.R.T.H.Y. · neural ElevenLabs (online)</strong></label>
+        <label>Alternativa gratuita/offline: <strong>voz instalada no Android</strong></label>
         <label for="voiceSelect">Selecionar voz alternativa do Android</label>
         <select id="voiceSelect"></select>
         <label for="voiceSpeed">Velocidade <span id="voiceSpeedValue"></span></label>
         <input id="voiceSpeed" type="range" min="0.75" max="1.15" step="0.05" value="0.92">
-        <button id="testVoice" type="button">▶ Testar voz</button>\n        <button id="installVoice" type="button">Configurar voz do Android</button>
+        <button id="testVoice" type="button">▶ Testar voz</button>
+        <button id="installVoice" type="button">Configurar voz do Android</button>
         <small>A voz neural personalizada do D.A.R.T.H.Y. usa a API ElevenLabs quando a chave estiver configurada no servidor. Sem internet ou sem chave, o aplicativo usa a voz instalada no Android.</small>
       </section>
     </header>
