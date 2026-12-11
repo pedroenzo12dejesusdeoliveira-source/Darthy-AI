@@ -97,3 +97,17 @@ dialog input{width:100%;padding:13px;border-radius:10px;border:1px solid #34516b
 
 .sent-attachments{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:6px 0 2px}
 .sent-attachment{display:inline-flex;align-items:center;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 9px;border:1px solid #365570;border-radius:10px;background:#10263a;color:#d8edf8;font-size:11px}
+
+/* Connectivity and explicit web-search states */
+.status.offline i {
+  background: #ef4444;
+  box-shadow: 0 0 12px rgba(239, 68, 68, .55);
+}
+.status.offline span {
+  color: #ef4444;
+}
+#webSearchToggle.active {
+  color: #7dd3fc;
+  border-color: rgba(125, 211, 252, .65);
+  background: rgba(14, 116, 144, .22);
+}
