@@ -1,32 +1,90 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, voices: [], weatherSummary: '', recognition: null, webSearch: false, currentAudio: null, ttsNoticeShown: false };
+const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, voices: [], weatherSummary: '', recognition: null, webSearch: false, currentAudio: null, ttsNoticeShown: false, backendOnline: false, ttsConfigured: false, connectionCheckedAt: 0, connectionCheckPromise: null };
 const STORE = 'darthy.simple.v1';
 const IS_NATIVE_APP = Boolean(window.Capacitor?.isNativePlatform?.() || location.hostname === 'localhost');
 const API_BASE = IS_NATIVE_APP ? (document.querySelector('meta[name="darthy-api-base"]')?.content || '') : '';
 const apiUrl = (path) => API_BASE + path;
 
 
-async function checkConnection() {
+function updateVoiceStatus() {
+  const label = $('#voiceStatus');
+  if (!label) return;
+  label.textContent = state.backendOnline && state.ttsConfigured
+    ? 'Voz personalizada do D.A.R.T.H.Y. disponível online. Sem conexão, uso a voz do Android.'
+    : 'Voz personalizada online ainda não configurada. A voz instalada no Android funciona como alternativa.';
+}
+
+async function checkConnection(force = false) {
+  if (!force && Date.now() - state.connectionCheckedAt < 12000) return state.backendOnline;
+  if (state.connectionCheckPromise) return state.connectionCheckPromise;
+  state.connectionCheckPromise = (async () => {
+    const status = $('#connectionStatus');
+    if (navigator.onLine === false) {
+      state.backendOnline = false;
+      state.ttsConfigured = false;
+      if (status) {
+        status.textContent = 'MODO LOCAL';
+        status.title = 'Sem conexão com a internet. O modelo local será usado automaticamente.';
+        status.parentElement.classList.add('offline');
+      }
+      updateVoiceStatus();
+      state.connectionCheckedAt = Date.now();
+      return false;
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 6000);
+    try {
+      const response = await fetch(apiUrl('/api/health'), { cache: 'no-store', signal: controller.signal });
+      const data = await response.json().catch(() => ({}));
+      state.backendOnline = Boolean(response.ok && data.ok === true && data.aiConfigured !== false);
+      state.ttsConfigured = Boolean(state.backendOnline && data.ttsConfigured === true);
+      if (!state.backendOnline) throw new Error('backend_unavailable');
+      if (status) {
+        status.textContent = 'ONLINE';
+        status.title = 'Servidor e IA online disponíveis. A conexão será monitorada automaticamente.';
+        status.parentElement.classList.remove('offline');
+      }
+      return true;
+    } catch {
+      state.backendOnline = false;
+      state.ttsConfigured = false;
+      if (status) {
+        status.textContent = 'MODO LOCAL';
+        status.title = 'O servidor online está indisponível. O D.A.R.T.H.Y. usará o modelo local automaticamente.';
+        status.parentElement.classList.add('offline');
+      }
+      return false;
+    } finally {
+      clearTimeout(timeout);
+      state.connectionCheckedAt = Date.now();
+      updateVoiceStatus();
+    }
+  })();
+  try { return await state.connectionCheckPromise; }
+  finally { state.connectionCheckPromise = null; }
+}
+
+window.addEventListener('online', () => {
+  state.connectionCheckedAt = 0;
+  void checkConnection(true);
+});
+window.addEventListener('offline', () => {
+  state.backendOnline = false;
+  state.ttsConfigured = false;
+  state.connectionCheckedAt = Date.now();
   const status = $('#connectionStatus');
-  if (!status) return;
-  try {
-    if (navigator.onLine === false) throw new Error('offline');
-    const response = await fetch(apiUrl('/api/health'), { cache: 'no-store' });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.ok !== true || data.aiConfigured === false) throw new Error('offline');
-    status.textContent = 'ONLINE';
-    status.title = 'Servidor do D.A.R.T.H.Y. acessível pela internet.';
-    status.parentElement.classList.remove('offline');
-  } catch {
+  if (status) {
     status.textContent = 'MODO LOCAL';
-    status.title = 'O núcleo online está indisponível. O D.A.R.T.H.Y. continua disponível com funções locais.';
+    status.title = 'O Android informou que a conexão caiu. O D.A.R.T.H.Y. mudou para o modo local.';
     status.parentElement.classList.add('offline');
   }
-}
-window.addEventListener('online', checkConnection);
-window.addEventListener('offline', () => {
-  const status = $('#connectionStatus');
-  if (status) { status.textContent = 'MODO LOCAL'; status.title = 'O Android informou que não há conexão. O núcleo local permanece disponível.'; status.parentElement.classList.add('offline'); }
+  updateVoiceStatus();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    state.connectionCheckedAt = 0;
+    void checkConnection(true);
+  }
 });
 
 function load() {
@@ -222,6 +280,9 @@ async function send(retry = false) {
     state.webSearch = false;
     const searchButton = $('#webSearchToggle');
     if (searchButton) { searchButton.classList.remove('active'); searchButton.setAttribute('aria-pressed', 'false'); }
+    if (navigator.onLine === false) throw new Error('Sem internet. Mudando para a IA local.');
+    if (!state.backendOnline) await checkConnection(true);
+    if (!state.backendOnline) throw new Error('Servidor online indisponível. Mudando para a IA local.');
     const response = await fetch(apiUrl('/api/chat'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history, search: requestedSearch })
     });
@@ -260,34 +321,39 @@ async function speak(text) {
   const nativeTTS = window.Capacitor?.Plugins?.TextToSpeech;
   const speed = Number($('#voiceSpeed')?.value || 0.92);
 
-  // The Darthy neural voice is the primary voice whenever the server is online
-  // and ELEVENLABS_API_KEY is configured. Device TTS is the free/offline fallback.
+  // A voz ElevenLabs só é chamada quando o servidor confirma que a chave está configurada.
   if (navigator.onLine !== false) {
-    try {
-      const response = await fetch(apiUrl('/api/tts'), {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: content, speed })
-      });
-      if (!response.ok) throw new Error('Voz neural indisponível (' + response.status + ').');
-      const blob = await response.blob();
-      const audioUrl = URL.createObjectURL(blob);
-      const audio = new Audio(audioUrl);
-      state.currentAudio = audio;
-      audio.onended = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; };
-      audio.onerror = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; };
-      await audio.play();
-      return;
-    } catch (error) { console.warn('Darthy neural voice unavailable; using device voice.', error); }
+    if (Date.now() - state.connectionCheckedAt > 12000) await checkConnection(true);
+    if (state.backendOnline && state.ttsConfigured) {
+      try {
+        const response = await fetch(apiUrl('/api/tts'), {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: content, speed })
+        });
+        if (!response.ok) throw new Error('Voz neural indisponível (' + response.status + ').');
+        const blob = await response.blob();
+        const audioUrl = URL.createObjectURL(blob);
+        const audio = new Audio(audioUrl);
+        state.currentAudio = audio;
+        audio.onended = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; };
+        audio.onerror = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; };
+        await audio.play();
+        return;
+      } catch (error) { console.warn('Darthy neural voice unavailable; using device voice.', error); }
+    }
   }
 
   if (nativeTTS?.speak) {
     try {
-      const selectedIndex = Number($('#voiceSelect')?.value);
+      const selected = $('#voiceSelect')?.value ?? '';
       const options = { text: content, lang: 'pt-BR', rate: speed, pitch: 0.92, volume: 1, queueStrategy: 0 };
-      if (Number.isInteger(selectedIndex) && selectedIndex >= 0) options.voice = selectedIndex;
+      if (selected !== '' && Number.isInteger(Number(selected))) options.voice = Number(selected);
       await nativeTTS.speak(options);
       return;
-    } catch (error) { console.warn('Native Android TTS failed; trying browser fallback.', error); }
+    } catch (error) {
+      console.warn('Native Android TTS failed; trying browser fallback.', error);
+      toast('A voz do Android não iniciou. Confira se há um mecanismo de síntese de fala instalado.');
+    }
   }
   if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
     try {
@@ -301,7 +367,7 @@ async function speak(text) {
       return;
     } catch (error) { console.warn('Browser TTS failed.', error); }
   }
-  toast('Nenhuma voz está disponível. Instale uma voz em português nas configurações de fala do Android.');
+  toast('Nenhuma voz está disponível. Toque em “Configurar voz do Android” para instalar uma voz em português.');
 }
 async function loadVoices() {
   const select = $('#voiceSelect');
@@ -346,6 +412,32 @@ async function loadVoices() {
 }
 void loadVoices();
 if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => { if (!window.Capacitor?.Plugins?.TextToSpeech) void loadVoices(); };
+
+const voiceEnabled = $('#voiceEnabled');
+if (voiceEnabled) {
+  voiceEnabled.checked = localStorage.getItem('darthy.voice.enabled') !== 'false';
+  voiceEnabled.addEventListener('change', () => localStorage.setItem('darthy.voice.enabled', String(voiceEnabled.checked)));
+}
+$('#voiceSelect')?.addEventListener('change', () => localStorage.setItem('darthy.voice.name', $('#voiceSelect').value));
+$('#testVoice').onclick = async () => {
+  await loadVoices();
+  await speak('Olá. Eu sou o D.A.R.T.H.Y. Minha voz está funcionando. Como posso ajudar?');
+};
+$('#installVoice').onclick = async () => {
+  const nativeTTS = window.Capacitor?.Plugins?.TextToSpeech;
+  if (nativeTTS?.openInstall) {
+    try {
+      await nativeTTS.openInstall();
+      await loadVoices();
+      toast('Configuração de voz aberta. Se instalou uma voz, selecione-a aqui.');
+    } catch (error) {
+      console.warn('Could not open Android TTS installation settings.', error);
+      toast('Não consegui abrir as configurações de voz do Android.');
+    }
+  } else {
+    toast('Abra Configurações do Android → Gerenciamento geral → Texto para fala e instale Português (Brasil).');
+  }
+};
 $('#offlineAiButton').onclick = () => {
   const panel = $('#offlineAiPanel');
   panel.hidden = !panel.hidden;
@@ -353,31 +445,43 @@ $('#offlineAiButton').onclick = () => {
 $('#prepareOfflineAI').onclick = async () => {
   if (!window.DarthyLocalLLM) { toast('O módulo de IA local não foi carregado.'); return; }
   if (!navigator.onLine) { toast('Conecte-se à internet para baixar o modelo pela primeira vez.'); return; }
-  if (!confirm('Baixar o modelo local de IA? Os pesos têm cerca de 483 MB com GPU ou 512 MB no modo CPU; reserve aproximadamente 700 MB livres para o modelo e arquivos auxiliares. Ele só será iniciado com sua confirmação.')) return;
+  const alreadyPrepared = window.DarthyLocalLLM.isPrepared?.();
+  const question = alreadyPrepared
+    ? 'Carregar e verificar o modelo local que já está armazenado neste aparelho?'
+    : 'Baixar e preparar a IA local? O modelo usa aproximadamente 483 MB com GPU ou 512 MB no modo CPU. Reserve cerca de 700 MB livres.';
+  if (!confirm(question)) return;
   const button = $('#prepareOfflineAI');
   const progress = $('#offlineAiProgress');
   const status = $('#offlineAiStatus');
   button.disabled = true;
-  status.textContent = 'Preparando o motor local e baixando os arquivos do modelo…';
+  progress.value = Math.max(0, progress.value);
+  status.textContent = alreadyPrepared ? 'Carregando os arquivos já armazenados e inicializando o motor…' : 'Baixando os arquivos do modelo…';
   try {
     await window.DarthyLocalLLM.prepare((info) => {
-      progress.value = info.percent || 0;
-      status.textContent = (info.file ? info.file + ' · ' : '') + (info.percent || 0) + '%';
+      progress.value = Math.min(98, info.percent || 0);
+      if (info.status === 'initializing') {
+        status.textContent = 'Download concluído. Inicializando o motor de IA no aparelho…';
+      } else if (info.status === 'ready') {
+        status.textContent = 'Motor iniciado e verificado.';
+      } else {
+        status.textContent = (info.file ? info.file + ' · ' : '') + (info.percent || 0) + '% baixado';
+      }
     });
     progress.value = 100;
-    status.textContent = 'Modelo instalado e armazenado neste aparelho. A primeira resposta offline pode demorar um pouco.';
-    button.textContent = 'Modelo offline preparado';
-    toast('IA local preparada neste aparelho.');
+    status.textContent = 'IA local instalada, carregada e pronta para uso offline.';
+    button.textContent = 'IA offline pronta';
+    toast('IA local instalada e pronta neste aparelho.');
   } catch (error) {
     status.textContent = String(error.message || 'Não foi possível preparar o modelo local.');
-    toast('Não consegui preparar a IA offline. O núcleo local leve continua disponível.');
+    toast('A preparação falhou. O núcleo local leve continua disponível.');
+    console.error('Falha ao preparar a IA local:', error);
   } finally {
     button.disabled = false;
   }
 };
 if (window.DarthyLocalLLM?.isPrepared?.()) {
-  $('#offlineAiStatus').textContent = 'Modelo baixado anteriormente. Vou tentar carregá-lo quando o modo offline for necessário.';
-  $('#prepareOfflineAI').textContent = 'Recarregar modelo offline';
+  $('#offlineAiStatus').textContent = 'Os arquivos do modelo foram preparados anteriormente. Toque para carregar e verificar o motor nesta sessão.';
+  $('#prepareOfflineAI').textContent = 'Carregar IA offline';
 }
 
 function resize() {
@@ -458,6 +562,8 @@ $('#saveName').onclick = () => {
   save();
 };
 load();
-checkConnection();
+void checkConnection(true);
+setInterval(() => { if (document.visibilityState === 'visible') void checkConnection(true); }, 20000);
 if (!state.chats.length) fresh();
 else { if (!state.chats.some((chat) => chat.id === state.active)) state.active = state.chats[0].id; render(); }
+
