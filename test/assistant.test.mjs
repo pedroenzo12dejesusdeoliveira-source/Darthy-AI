@@ -222,3 +222,25 @@ test('answerChat performs keyless DuckDuckGo HTML web search and passes snippets
     assert.match(calls[1].body.messages[0].content, /Trecho importante para análise/);
   } finally { restore(); }
 });
+
+test('answerChat rejects non-HTTP DuckDuckGo result links', async () => {
+  const restore = setup();
+  delete process.env.TAVILY_API_KEY;
+  try {
+    const calls = [];
+    globalThis.fetch = async (url, options) => {
+      calls.push(String(url));
+      if (String(url).startsWith('https://html.duckduckgo.com/html/')) {
+        return new Response('<a class="result__a" href="javascript:alert(1)">Unsafe</a>', { status: 200 });
+      }
+      if (String(url).startsWith('https://api.duckduckgo.com/')) {
+        return new Response(JSON.stringify({ AbstractText: '', RelatedTopics: [] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ success: true, result: { response: 'Resposta segura.' } }), { status: 200 });
+    };
+    const result = await answerChat([{ role: 'user', content: 'Pesquise na web sobre segurança.' }]);
+    assert.equal(result.message, 'Resposta segura.');
+    assert.equal(result.sources.length, 0);
+    assert.ok(calls.some((url) => url.startsWith('https://api.duckduckgo.com/')));
+  } finally { restore(); }
+});
