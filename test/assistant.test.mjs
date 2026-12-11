@@ -200,3 +200,25 @@ test('answerChat uses Tavily web search and grounds the model context in result 
     assert.ok(calls[1].body.messages[0].content.includes('Trecho verificado da página.'));
   } finally { restore(); }
 });
+
+
+test('answerChat performs keyless DuckDuckGo HTML web search and passes snippets to the model', async () => {
+  const restore = setup();
+  delete process.env.TAVILY_API_KEY;
+  try {
+    const calls = [];
+    globalThis.fetch = async (url, options) => {
+      calls.push({ url: String(url), body: options?.body ? JSON.parse(options.body) : null });
+      if (String(url).startsWith('https://html.duckduckgo.com/html/')) {
+        return new Response('<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Farticle">Fonte gratuita</a><div class="result__snippet">Trecho <b>importante</b> para análise.</div>', { status: 200 });
+      }
+      return new Response(JSON.stringify({ success: true, result: { response: 'Pesquisa concluída.' } }), { status: 200 });
+    };
+    const result = await answerChat([{ role: 'user', content: 'Pesquise na web sobre este assunto.' }]);
+    assert.equal(calls[0].url.startsWith('https://html.duckduckgo.com/html/'), true);
+    assert.equal(result.message, 'Pesquisa concluída.');
+    assert.equal(result.sources[0].url, 'https://example.com/article');
+    assert.equal(result.sources[0].title, 'Fonte gratuita');
+    assert.match(calls[1].body.messages[0].content, /Trecho importante para análise/);
+  } finally { restore(); }
+});
