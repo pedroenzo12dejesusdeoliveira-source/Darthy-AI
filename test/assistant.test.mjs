@@ -43,7 +43,7 @@ test('answerChat sends personality and conversation to Cloudflare Workers AI', a
     assert.ok(request.body.messages[0].content.includes('Não recuse perguntas apenas porque mencionam'));
     assert.ok(request.body.messages[0].content.includes('localização e microfone dependem de uma ação e autorização explícitas'));
     assert.equal(request.body.messages[1].content, 'Olá!');
-    assert.deepEqual(request.body.chat_template_kwargs, { enable_thinking: false });
+    assert.deepEqual(request.body.chat_template_kwargs, { enable_thinking: false, clear_thinking: true });
     assert.equal(request.body.max_completion_tokens, 1200);
   } finally { restore(); }
 });
@@ -64,7 +64,7 @@ test('answerChat reads OpenAI-compatible GLM output and disables internal thinki
     };
     const result = await answerChat([{ role: 'user', content: 'Olá!' }]);
     assert.equal(result.message, 'Olá! Estou pronto para conversar.');
-    assert.deepEqual(requestBody.chat_template_kwargs, { enable_thinking: false });
+    assert.deepEqual(requestBody.chat_template_kwargs, { enable_thinking: false, clear_thinking: true });
   } finally { restore(); }
 });
 
@@ -242,5 +242,22 @@ test('answerChat rejects non-HTTP DuckDuckGo result links', async () => {
     assert.equal(result.message, 'Resposta segura.');
     assert.equal(result.sources.length, 0);
     assert.ok(calls.some((url) => url.startsWith('https://api.duckduckgo.com/')));
+  } finally { restore(); }
+});
+
+test('assistant prompt gives concise practical guidance and avoids contradictory advice', async () => {
+  const restore = setup();
+  try {
+    let requestBody;
+    globalThis.fetch = async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return new Response(JSON.stringify({ success: true, result: { response: 'Vamos resolver.' } }), { status: 200 });
+    };
+    await answerChat([{ role: 'user', content: 'Meu celular está com 2% e tenho uma reunião.' }]);
+    const prompt = requestBody.messages[0].content;
+    assert.match(prompt, /evite menus, listas de opções e questionários/);
+    assert.match(prompt, /não sugira ações que contradigam o objetivo do usuário/);
+    assert.match(prompt, /modo avião se ele precisa manter a conexão/);
+    assert.deepEqual(requestBody.chat_template_kwargs, { enable_thinking: false, clear_thinking: true });
   } finally { restore(); }
 });
