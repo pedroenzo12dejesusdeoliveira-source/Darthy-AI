@@ -83,7 +83,7 @@
       setMemory(items);
       return 'Revisei a memória local e removi as anotações que correspondiam ao trecho informado.';
     }
-    const math = text.match(/(?:quanto e|calcule|calcula|resultado de)\s*([0-9.,+*/%()\- ]{1,80})\??$/i);
+    const math = value.match(/(?:quanto e|calcule|calcula|resultado de)\s*([0-9.,+*/%()\- ]{1,80})\??$/i);
     if (math) {
       const result = calculate(math[1]);
       if (result !== null) return 'Fazendo a conta localmente: ' + math[1].trim() + ' = ' + result.toLocaleString('pt-BR') + '.';
