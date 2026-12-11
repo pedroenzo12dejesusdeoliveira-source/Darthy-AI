@@ -24,12 +24,14 @@ Adicionar ao chat a experiência de anexos e câmera que o usuário espera de um
 
 ### Vídeos
 - Aceitar vídeos dentro de um limite de tamanho e duração.
-- Enviar o vídeo para um modelo que declare suporte explícito a vídeo ou extrair quadros representativos no cliente e analisá-los com o modelo de visão.
-- Informar ao usuário se áudio, legendas ou apenas quadros visuais foram analisados. Não afirmar que o vídeo inteiro foi compreendido quando só quadros foram amostrados.
+- Implementado inicialmente: extrair até 4 quadros representativos no cliente e analisá-los com o modelo de visão; vídeos limitados a 3 minutos e 8 MB.
+- Limitação atual: apenas os quadros visuais amostrados são analisados. Áudio e legendas do vídeo não são processados.
 
 ### Arquivos
-- Extrair texto de formatos suportados (por exemplo, TXT, Markdown, CSV, JSON e PDF).
-- Para DOCX e outros formatos binários, usar parsers específicos no backend, com limites de tamanho e proteção contra arquivos malformados.
+- Implementado no backend: extrair texto de TXT, Markdown, CSV, JSON e PDF (até 20 páginas por envio).
+- Implementado no backend: extrair texto de DOCX com Mammoth; arquivos DOC antigos não são aceitos.
+- PDFs digitalizados sem camada de texto ainda precisam de OCR e recebem uma mensagem explicativa.
+- Limites atuais: até 5 anexos, 8 MB por arquivo, 4 MB por imagem e 50 mil caracteres extraídos por arquivo de texto/documento.
 - Não executar macros, scripts ou conteúdo ativo de arquivos.
 - Para formatos não suportados, explicar a limitação sem fingir leitura.
 
@@ -59,4 +61,4 @@ Adicionar ao chat a experiência de anexos e câmera que o usuário espera de um
 - Cloudflare Workers AI Clef-Omni (suporte a imagens, áudio e vídeo em fluxo de decisão): https://developers.cloudflare.com/workers-ai/models/clef-omni/
 - Capacitor Camera: https://capacitorjs.com/docs/v8/apis/camera
 
-A seleção final de modelos e limites deve ser validada com chamadas reais no ambiente Cloudflare antes de habilitar a função em produção.
+A integração com o modelo de visão e os limites precisam de validação real no ambiente Cloudflare e em dispositivos Android antes de habilitar em produção.
