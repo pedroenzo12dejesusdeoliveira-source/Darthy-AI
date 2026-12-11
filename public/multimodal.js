@@ -134,6 +134,7 @@
     const ext = file.name.split('.').pop().toLowerCase();
     const item = { name: file.name, size: file.size, mime: type, kind: 'file' };
     if (type.startsWith('image/')) {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(type)) throw new Error('Formato de imagem não suportado. Use JPEG, PNG ou WebP.');
       item.kind = 'image';
       item.data = await readDataUrl(file);
       item.preview = item.data;
@@ -187,6 +188,7 @@
     canvas.height = Math.round(video.videoHeight * scale);
     canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
     const data = canvas.toDataURL('image/jpeg', .88);
+    if (Math.round(data.length * .75) > maxImageBytes) { window.alert('A foto capturada ficou maior que 4 MB. Tente novamente com menor resolução.'); stopCamera(); dialog.close(); return; }
     if (queue.length >= maxFiles) { window.alert('Você pode anexar até ' + maxFiles + ' arquivos por mensagem.'); stopCamera(); dialog.close(); return; }
     queue.push({ name: 'Foto da câmera.jpg', size: Math.round(data.length * .75), mime: 'image/jpeg', kind: 'image', data, preview: data });
     drawPreview();
