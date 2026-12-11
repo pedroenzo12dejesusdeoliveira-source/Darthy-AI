@@ -12,6 +12,7 @@ try {
 const permissions = [
   "android.permission.INTERNET",
   "android.permission.RECORD_AUDIO",
+  "android.permission.CAMERA",
   "android.permission.ACCESS_COARSE_LOCATION",
   "android.permission.ACCESS_FINE_LOCATION"
 ];
@@ -23,6 +24,11 @@ for (const permission of permissions) {
     if (applicationTag < 0) throw new Error("Tag <application> não encontrada no AndroidManifest.xml.");
     manifest = manifest.slice(0, applicationTag) + declaration + "\n" + manifest.slice(applicationTag);
   }
+}
+
+if (!manifest.includes('android:name="android.hardware.camera.any"')) {
+  const applicationTag = manifest.indexOf("<application");
+  manifest = manifest.slice(0, applicationTag) + '    <uses-feature android:name="android.hardware.camera.any" android:required="false" />\\n' + manifest.slice(applicationTag);
 }
 
 await writeFile(manifestPath, manifest);
