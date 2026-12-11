@@ -105,7 +105,7 @@ const server = http.createServer(async (request, response) => {
   if (requestPath === '/api/health' || requestPath === '/.netlify/functions/health') {
     if (request.method !== 'GET') return json(response, 405, { ok: false, error: 'Método não permitido.' });
     const configured = Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
-    return json(response, 200, { ok: true, service: 'darthy', provider: 'cloudflare-workers-ai', aiConfigured: configured, ttsConfigured: Boolean(process.env.ELEVENLABS_API_KEY), webSearchConfigured: Boolean(process.env.TAVILY_API_KEY), model: process.env.CLOUDFLARE_AI_MODEL || '@cf/zai-org/glm-4.7-flash' });
+    return json(response, 200, { ok: true, service: 'darthy', provider: 'cloudflare-workers-ai', aiConfigured: configured, ttsConfigured: Boolean(process.env.ELEVENLABS_API_KEY), webSearchConfigured: true, webSearchProvider: process.env.TAVILY_API_KEY ? 'tavily' : 'duckduckgo-html', model: process.env.CLOUDFLARE_AI_MODEL || '@cf/zai-org/glm-4.7-flash' });
   }
   if (requestPath === '/api/tts') {
     if (request.method !== 'POST') return json(response, 405, { ok: false, error: 'Método não permitido.' });
