@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     branch: main
-    buildCommand: npm install --ignore-scripts
+    buildCommand: npm install --ignore-scripts && node scripts/copy-transformers-runtime.mjs
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
