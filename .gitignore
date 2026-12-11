@@ -4,3 +4,10 @@
 node_modules/
 .netlify/
 .DS_Store
+android/
+.gradle/
+local.properties
+*.jks
+*.keystore
+*.apk
+*.aab

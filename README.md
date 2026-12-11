@@ -43,3 +43,9 @@ O ditado depende da API de reconhecimento de voz do navegador. A leitura em voz 
 ## Segurança
 
 Nunca coloque tokens, senhas ou arquivos `.env` no repositório. Cadastre segredos apenas nas variáveis de ambiente do serviço de hospedagem. Antes de disponibilizar publicamente, revise o histórico Git e remova qualquer segredo que tenha sido commitado anteriormente.
+
+## Aplicativo Android
+
+O repositório agora contém a configuração inicial de reconstrução Android via Capacitor. Consulte [Reconstrução Android](docs/ANDROID-REBUILD.md). O workflow `.github/workflows/android.yml` gera um APK de teste como artefato do GitHub Actions. O APK original permanece independente e não é substituído.
+
+O aplicativo Android usa o mesmo servidor Render do site; atualizações web publicadas nesse servidor aparecem no app sem uma nova instalação. Alterações nativas exigem uma nova compilação.
