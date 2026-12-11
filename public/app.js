@@ -318,17 +318,17 @@ async function send(retry = false) {
 
 function speechText(value) {
   return String(value || '')
-    .replace(/```[\\s\\S]*?```/g, ' trecho de código omitido ')
-    .replace(/!\\[([^\\]]*)\\]\\([^)]+\\)/g, '$1')
-    .replace(/\\[([^\\]]+)\\]\\([^)]+\\)/g, '$1')
-    .replace(/https?:\\/\\/[^\\s)]+/g, '')
-    .replace(/^#{1,6}\\s*/gm, '')
-    .replace(/(\\*\\*|__)(.*?)\\1/g, '$2')
-    .replace(/(^|[\\s(])[*_~`]+/g, '$1')
-    .replace(/^\\s*(?:[-*+]\\s+|\\d+[.)]\\s+)/gm, '')
-    .replace(/\\n{2,}/g, '. ')
-    .replace(/\\n/g, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/\x60{3}[\s\S]*?\x60{3}/g, ' trecho de código omitido ')
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/https?:\/\/[^\s)]+/g, '')
+    .replace(/^#{1,6}\s*/gm, '')
+    .replace(/(\*\*|__)(.*?)\1/g, '$2')
+    .replace(/(^|[\s(])[*_~]+/g, '$1')
+    .replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)/gm, '')
+    .replace(/\n{2,}/g, '. ')
+    .replace(/\n/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
