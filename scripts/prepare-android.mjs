@@ -55,4 +55,12 @@ if (!appGradle.includes("androidx.core:core:1.17.0")) {
   await writeFile(appGradlePath, appGradle);
 }
 
-console.log("Permissões Android e compileSdk API 36 / AndroidX Core 1.17.0 configurados.");
+// The dependency can be pulled by capacitor-android itself, so pin it globally.
+const rootGradlePath = "android/build.gradle";
+let rootGradle = await readFile(rootGradlePath, "utf8");
+if (!rootGradle.includes("Keep AndroidX Core compatible with compileSdk 36 in every Android module")) {
+  rootGradle += "\n\n// Keep AndroidX Core compatible with compileSdk 36 in every Android module.\nallprojects {\n    configurations.configureEach {\n        resolutionStrategy.force 'androidx.core:core:1.17.0', 'androidx.core:core-ktx:1.17.0'\n    }\n}\n";
+  await writeFile(rootGradlePath, rootGradle);
+}
+
+console.log("Permissões Android e compileSdk API 36 / AndroidX Core 1.17.0 configurados em todos os módulos.");
