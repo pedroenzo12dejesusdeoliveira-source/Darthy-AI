@@ -53,8 +53,15 @@ configurations.configureEach {
 `;
 if (!appGradle.includes("androidx.core:core:1.17.0")) {
   appGradle += compatibilityRule;
-  await writeFile(appGradlePath, appGradle);
 }
+
+// Target the Galaxy A06 with a 64-bit ARM package.
+if (!appGradle.includes("abiFilters")) {
+  const defaultConfig = appGradle.match(/defaultConfig\s*\{/);
+  if (!defaultConfig) throw new Error("Bloco defaultConfig não encontrado no app/build.gradle.");
+  appGradle = appGradle.replace(defaultConfig[0], defaultConfig[0] + "\n        ndk { abiFilters 'arm64-v8a' }");
+}
+await writeFile(appGradlePath, appGradle);
 
 // The dependency can be pulled by capacitor-android itself, so pin it globally.
 const rootGradlePath = "android/build.gradle";
