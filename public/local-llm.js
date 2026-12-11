@@ -22,7 +22,7 @@
       env.allowRemoteModels = true;
       env.backends.onnx.wasm.wasmPaths = '/vendor/transformers/';
       env.backends.onnx.wasm.numThreads = 1;
-      env.logLevel = 'error';
+      env.logLevel = 40;
       const model = await pipeline('text-generation', MODEL_ID, {
         dtype: 'q4f16',
         progress_callback: (info) => progress(info, onProgress)
