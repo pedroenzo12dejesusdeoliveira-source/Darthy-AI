@@ -53,6 +53,15 @@ jobs:
             @capacitor-community/text-to-speech@8.0.2 \
             esbuild@0.27.0
 
+      - name: Validate JavaScript syntax
+        run: |
+          node --check server.mjs
+          node --check scripts/copy-transformers-runtime.mjs
+          node --check public/app.js
+          node --check public/local-llm.js
+          node --check public/multimodal.js
+          node --check public/offline-engine.js
+
       - name: Prepare local inference runtime
         run: node scripts/copy-transformers-runtime.mjs
 
