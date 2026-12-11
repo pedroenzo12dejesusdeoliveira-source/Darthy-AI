@@ -3,6 +3,7 @@
   const queue = [];
   const maxFiles = 5;
   const maxBytes = 8 * 1024 * 1024;
+  const maxImageBytes = 4 * 1024 * 1024;
   const originalFetch = window.fetch.bind(window);
   let stream = null;
   let facing = 'environment';
@@ -126,6 +127,7 @@
   async function addFile(file) {
     if (queue.length >= maxFiles) throw new Error('Você pode anexar até ' + maxFiles + ' arquivos por mensagem.');
     if (file.size > maxBytes) throw new Error(file.name + ' ultrapassa o limite de 8 MB.');
+    if ((file.type || '').startsWith('image/') && file.size > maxImageBytes) throw new Error(file.name + ' ultrapassa o limite de 4 MB para imagens.');
     const type = file.type || '';
     const ext = file.name.split('.').pop().toLowerCase();
     const item = { name: file.name, size: file.size, mime: type, kind: 'file' };
