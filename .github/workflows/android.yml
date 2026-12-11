@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [main, feature/android-native-foundation]
+    branches: [main, feature/android-native-foundation, feature/multimodal-attachments-camera]
   pull_request:
     branches: [main]
   workflow_dispatch:
