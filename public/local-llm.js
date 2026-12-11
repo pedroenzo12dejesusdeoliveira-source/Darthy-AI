@@ -1,6 +1,6 @@
 (() => {
   const MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
-  const MODEL_REVISION = '516c8d0';
+  const MODEL_REVISION = '516c8d04add8a80c5228f32102b57953b8d421a9';
   const MODEL_SIZE_LABEL = 'aproximadamente 483 MB';
   let generator = null;
   let loading = null;
