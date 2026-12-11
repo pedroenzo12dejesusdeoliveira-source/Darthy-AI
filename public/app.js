@@ -29,8 +29,14 @@ async function checkConnection(force = false) {
       state.connectionCheckedAt = Date.now();
       return false;
     }
+    if (status) {
+      status.textContent = 'CONECTANDO';
+      status.title = 'Verificando o servidor online. Em serviços gratuitos, a primeira conexão pode demorar um pouco para acordar o servidor.';
+      status.parentElement.classList.remove('offline');
+    }
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 6000);
+    // Render Free suspende serviços ociosos. O primeiro pedido pode precisar de até ~1 minuto para acordar.
+    const timeout = setTimeout(() => controller.abort(), 75000);
     try {
       const response = await fetch(apiUrl('/api/health'), { cache: 'no-store', signal: controller.signal });
       const data = await response.json().catch(() => ({}));
@@ -50,7 +56,9 @@ async function checkConnection(force = false) {
       state.ttsConfigured = false;
       if (status) {
         status.textContent = 'MODO LOCAL';
-        status.title = 'O servidor online está indisponível. O D.A.R.T.H.Y. usará o modelo local automaticamente.';
+        status.title = navigator.onLine === false
+          ? 'O Android informou que não há conexão com a internet. O D.A.R.T.H.Y. usará o modelo local.'
+          : 'O aparelho informa que está conectado à internet, mas o servidor online não respondeu a tempo. Isso não significa necessariamente que o Wi-Fi caiu. O D.A.R.T.H.Y. usará o modelo local por enquanto.';
         status.parentElement.classList.add('offline');
       }
       return false;
@@ -281,12 +289,13 @@ async function send(retry = false) {
     state.webSearch = false;
     const searchButton = $('#webSearchToggle');
     if (searchButton) { searchButton.classList.remove('active'); searchButton.setAttribute('aria-pressed', 'false'); }
-    if (navigator.onLine === false) throw new Error('Sem internet. Mudando para a IA local.');
+    if (navigator.onLine === false) throw new Error('O aparelho está sem conexão com a internet. Mudando para a IA local.');
     if (!state.backendOnline) await checkConnection(true);
     if (!state.backendOnline) throw new Error('Servidor online indisponível. Mudando para a IA local.');
     const chatController = new AbortController();
     state.chatController = chatController;
-    const chatTimeout = setTimeout(() => chatController.abort(), 25000);
+    // A primeira requisição também pode acordar o serviço gratuito; dê tempo para a resposta da IA.
+    const chatTimeout = setTimeout(() => chatController.abort(), 60000);
     let response;
     try {
       response = await fetch(apiUrl('/api/chat'), {
