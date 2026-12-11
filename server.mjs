@@ -76,7 +76,7 @@ async function handleSpeech(request, response) {
     if (!text || text.length > 4000) return json(response, 400, { ok: false, error: 'O texto para leitura deve ter entre 1 e 4.000 caracteres.' });
     const apiKey = process.env.ELEVENLABS_API_KEY;
     if (!apiKey) return json(response, 503, { ok: false, error: 'A voz personalizada ainda não foi configurada no servidor.' });
-    const voiceId = process.env.ELEVENLABS_VOICE_ID || 'cCYjmrGZaI86GUJ7F2Nn';
+    const voiceId = process.env.ELEVENLABS_VOICE_ID || 'HqIWCdUxvd9O75OiTzWa';
     const modelId = process.env.ELEVENLABS_MODEL_ID || 'eleven_v4';
     const speed = Number.isFinite(Number(body.speed)) ? Math.min(1.2, Math.max(0.7, Number(body.speed))) : 0.92;
     const controller = new AbortController();
