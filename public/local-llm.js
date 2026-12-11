@@ -99,9 +99,8 @@
   }
 
   async function prepare(onProgress) {
-    if (navigator.onLine === false && !localStorage.getItem('darthy.local.model.prepared')) {
-      throw new Error('Conecte-se à internet para baixar o modelo local pela primeira vez.');
-    }
+    // Mesmo sem o marcador local, tenta recuperar pesos já armazenados no cache.
+    // Sem cache e sem internet, o pipeline falha de forma controlada e a UI mostra o erro.
     await load(onProgress);
     return { ready: true, model: MODEL_ID, size: MODEL_SIZE_LABEL };
   }
