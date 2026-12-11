@@ -9,7 +9,7 @@ const apiUrl = (path) => API_BASE + path;
 function updateVoiceStatus() {
   const label = $('#voiceStatus');
   if (!label) return;
-  label.textContent = 'Voz do Google no Android · Português (Brasil). A naturalidade depende da voz de alta qualidade instalada no aparelho.';
+  label.textContent = 'Usando o mecanismo de voz do Android em Português (Brasil). Para a melhor naturalidade, escolha Speech Services by Google e instale os dados de voz de alta qualidade.';
 }
 
 async function checkConnection(force = false) {
@@ -496,13 +496,13 @@ $('#installVoice').onclick = async () => {
     try {
       await nativeTTS.openInstall();
       await loadVoices();
-      toast('Configuração de voz aberta. Se instalou uma voz, selecione-a aqui.');
+      toast('Confira se o mecanismo selecionado é Speech Services by Google e instale Português (Brasil) em alta qualidade. Depois, volte e teste.');
     } catch (error) {
       console.warn('Could not open Android TTS installation settings.', error);
       toast('Não consegui abrir as configurações de voz do Android.');
     }
   } else {
-    toast('Abra Configurações do Android → Gerenciamento geral → Texto para fala e instale Português (Brasil).');
+    toast('Android: Configurações → Gerenciamento geral → Texto para fala. Escolha Speech Services by Google e instale Português (Brasil) em alta qualidade.');
   }
 };
 $('#offlineAiButton').onclick = () => {
