@@ -1,5 +1,5 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, voices: [], weatherSummary: '', recognition: null, webSearch: false, currentAudio: null, ttsNoticeShown: false, backendOnline: false, ttsConfigured: false, connectionCheckedAt: 0, connectionCheckPromise: null };
+const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, chatController: null, voices: [], weatherSummary: '', recognition: null, webSearch: false, currentAudio: null, ttsNoticeShown: false, backendOnline: false, ttsConfigured: false, connectionCheckedAt: 0, connectionCheckPromise: null };
 const STORE = 'darthy.simple.v1';
 const IS_NATIVE_APP = Boolean(window.Capacitor?.isNativePlatform?.() || location.hostname === 'localhost');
 const API_BASE = IS_NATIVE_APP ? (document.querySelector('meta[name="darthy-api-base"]')?.content || '') : '';
@@ -71,6 +71,7 @@ window.addEventListener('online', () => {
   void checkConnection(true);
 });
 window.addEventListener('offline', () => {
+  state.chatController?.abort();
   state.backendOnline = false;
   state.ttsConfigured = false;
   state.connectionCheckedAt = Date.now();
@@ -285,11 +286,22 @@ async function send(retry = false) {
     if (navigator.onLine === false) throw new Error('Sem internet. Mudando para a IA local.');
     if (!state.backendOnline) await checkConnection(true);
     if (!state.backendOnline) throw new Error('Servidor online indisponível. Mudando para a IA local.');
-    const response = await fetch(apiUrl('/api/chat'), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history, search: requestedSearch })
-    });
+    const chatController = new AbortController();
+    state.chatController = chatController;
+    const chatTimeout = setTimeout(() => chatController.abort(), 25000);
+    let response;
+    try {
+      response = await fetch(apiUrl('/api/chat'), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: history, search: requestedSearch }), signal: chatController.signal
+      });
+    } finally {
+      clearTimeout(chatTimeout);
+      if (state.chatController === chatController) state.chatController = null;
+    }
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) throw new Error(data.error || ('Falha ao conversar (HTTP ' + response.status + ').'));
+    if (typeof data.message !== 'string' || !data.message.trim()) throw new Error('O servidor não retornou uma resposta. Vou tentar o núcleo local.');
     const sources = Array.isArray(data.sources) ? data.sources.filter((source) => {
       try { const url = new URL(source.url); return url.protocol === 'http:' || url.protocol === 'https:'; }
       catch { return false; }
@@ -297,6 +309,11 @@ async function send(retry = false) {
     chat.messages.push({ role: 'assistant', content: String(data.message || ''), sources });
     if ($('#voiceEnabled')?.checked) speak(String(data.message || ''));
   } catch (error) {
+    if (error?.name === 'AbortError' && navigator.onLine !== false) {
+      state.backendOnline = false;
+      state.connectionCheckedAt = 0;
+      void checkConnection(true);
+    }
     let localReply = '';
     const hasAttachments = Boolean(chat.messages.at(-1)?.attachments?.length || window.DarthyAttachments?.hasAttachments?.());
     const lastUserText = String(history.at(-1)?.content || '').trim();
@@ -312,6 +329,7 @@ async function send(retry = false) {
       if ($('#voiceEnabled')?.checked) speak(localReply);
     } else chat.messages.push({ role: 'notice', content: error.message || 'O núcleo online está indisponível. Sua mensagem continua salva.' });
   } finally {
+    state.chatController = null;
     state.sending = false; $('#sendBtn').disabled = false; save(); render();
   }
 }
@@ -344,10 +362,15 @@ async function speak(text) {
     if (Date.now() - state.connectionCheckedAt > 12000) await checkConnection(true);
     if (state.ttsConfigured) {
       try {
-        const response = await fetch(apiUrl('/api/tts'), {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: content, speed })
-        });
+        const voiceController = new AbortController();
+        const voiceTimeout = setTimeout(() => voiceController.abort(), 20000);
+        let response;
+        try {
+          response = await fetch(apiUrl('/api/tts'), {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: content, speed }), signal: voiceController.signal
+          });
+        } finally { clearTimeout(voiceTimeout); }
         if (!response.ok) throw new Error('Voz neural indisponível (' + response.status + ').');
         const blob = await response.blob();
         const audioUrl = URL.createObjectURL(blob);
@@ -431,6 +454,27 @@ async function loadVoices() {
 void loadVoices();
 if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => { if (!window.Capacitor?.Plugins?.TextToSpeech) void loadVoices(); };
 
+const voiceSettingsButton = $('#voiceSettings');
+const voicePanel = $('#voicePanel');
+if (voiceSettingsButton && voicePanel) {
+  voiceSettingsButton.setAttribute('aria-expanded', 'false');
+  voiceSettingsButton.addEventListener('click', async () => {
+    voicePanel.hidden = !voicePanel.hidden;
+    voiceSettingsButton.setAttribute('aria-expanded', String(!voicePanel.hidden));
+    if (!voicePanel.hidden) {
+      await loadVoices();
+      if (navigator.onLine !== false) await checkConnection(true);
+      updateVoiceStatus();
+    }
+  });
+}
+const voiceSpeed = $('#voiceSpeed');
+const voiceSpeedValue = $('#voiceSpeedValue');
+if (voiceSpeed && voiceSpeedValue) {
+  const updateSpeedLabel = () => { voiceSpeedValue.textContent = Number(voiceSpeed.value).toFixed(2) + '×'; };
+  voiceSpeed.addEventListener('input', updateSpeedLabel);
+  updateSpeedLabel();
+}
 const voiceEnabled = $('#voiceEnabled');
 if (voiceEnabled) {
   voiceEnabled.checked = localStorage.getItem('darthy.voice.enabled') !== 'false';
