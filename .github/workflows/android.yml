@@ -47,6 +47,9 @@ jobs:
             @capacitor/cli@8.0.0 \
             @capacitor/android@8.0.0
 
+      - name: Prepare local inference runtime
+        run: node scripts/copy-transformers-runtime.mjs
+
       - name: Generate Android project
         run: npx cap add android
 
