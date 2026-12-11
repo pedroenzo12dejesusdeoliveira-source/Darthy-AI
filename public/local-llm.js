@@ -17,14 +17,14 @@
     if (loading) return loading;
     loading = (async () => {
       if (!('caches' in window)) throw new Error('Este WebView não oferece armazenamento de modelos offline.');
-      const { pipeline, env } = await import('/vendor/transformers/transformers.web.min.js');
+      const { pipeline, env } = await import('/vendor/transformers/transformers.bundle.js');
       env.useBrowserCache = true;
       env.useWasmCache = true;
       env.allowRemoteModels = true;
       env.backends.onnx.wasm.wasmPaths = '/vendor/transformers/';
       env.backends.onnx.wasm.numThreads = 1;
       env.logLevel = 40;
-      const model = await pipeline('text-generation', MODEL_ID, {
+      const model = await pipeline('text-generation', MODEL_ID, {\n        device: 'wasm',
         dtype: 'q4f16',
         revision: MODEL_REVISION,
         progress_callback: (info) => progress(info, onProgress)
