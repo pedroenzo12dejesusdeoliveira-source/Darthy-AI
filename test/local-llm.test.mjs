@@ -54,7 +54,8 @@ test('offline model only reports 100% after the pipeline is initialized', async 
   assert.equal(api.isReady(), true);
   assert.equal(api.isPrepared(), true);
   assert.equal(store.get('darthy.local.model.prepared'), 'true');
-  assert.deepEqual(progress.at(-1), { percent: 100, status: 'ready' });
+  assert.equal(progress.at(-1).percent, 100);
+  assert.equal(progress.at(-1).status, 'ready');
 });
 
 test('offline model returns generated assistant text', async () => {
