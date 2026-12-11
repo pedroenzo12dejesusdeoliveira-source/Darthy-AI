@@ -316,9 +316,25 @@ async function send(retry = false) {
   }
 }
 
+function speechText(value) {
+  return String(value || '')
+    .replace(/```[\\s\\S]*?```/g, ' trecho de código omitido ')
+    .replace(/!\\[([^\\]]*)\\]\\([^)]+\\)/g, '$1')
+    .replace(/\\[([^\\]]+)\\]\\([^)]+\\)/g, '$1')
+    .replace(/https?:\\/\\/[^\\s)]+/g, '')
+    .replace(/^#{1,6}\\s*/gm, '')
+    .replace(/(\\*\\*|__)(.*?)\\1/g, '$2')
+    .replace(/(^|[\\s(])[*_~`]+/g, '$1')
+    .replace(/^\\s*(?:[-*+]\\s+|\\d+[.)]\\s+)/gm, '')
+    .replace(/\\n{2,}/g, '. ')
+    .replace(/\\n/g, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim();
+}
+
 async function speak(text) {
   if (!text) return;
-  const content = String(text).slice(0, 4000);
+  const content = speechText(text).slice(0, 4000);
   if (state.currentAudio) { state.currentAudio.pause(); state.currentAudio = null; }
   const nativeTTS = window.Capacitor?.Plugins?.TextToSpeech;
   const speed = Number($('#voiceSpeed')?.value || 0.92);
