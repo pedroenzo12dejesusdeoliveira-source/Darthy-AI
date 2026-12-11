@@ -5,10 +5,10 @@ Assistente pessoal web com interface estática, backend Node.js e Cloudflare Wor
 ## Acessos da versão de prévia
 
 - **Site de prévia:** https://darthy-ai-preview.onrender.com
-- **APK Android ARM64 (debug):** [Baixar artefato APK ARM64 no GitHub Actions](https://api.github.com/repos/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/artifacts/16545358008/zip)
+- **APK Android ARM64 (debug):** [Abrir a compilação e baixar o artefato APK](https://github.com/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/runs/48828185644)
 - **Página da compilação e artefatos:** https://github.com/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/runs/48828185644
 
-O APK foi compilado e passou pela verificação de pacote, SDK e assinatura. O arquivo está publicado como artefato temporário do GitHub Actions, com validade até 10/01/2027. É uma build debug para testes, não uma versão release de loja.
+O APK foi compilado e passou pela verificação de pacote, SDK e assinatura. Como este repositório é privado, o download direto pela API REST do GitHub exige autenticação; entre no GitHub com acesso ao repositório, abra a compilação acima e baixe o artefato `darthy-android-arm64-v8a-debug` na seção Artifacts. O artefato expira em 10/01/2027. É uma build debug para testes, não uma versão release de loja.
 
 ## Recursos
 
@@ -16,7 +16,7 @@ O APK foi compilado e passou pela verificação de pacote, SDK e assinatura. O a
 - Núcleo local leve para funções básicas sem internet.
 - Modelo generativo local opcional Qwen2.5-0.5B-Instruct, baixado sob demanda no aparelho.
 - Histórico de conversas salvo localmente no navegador.
-- Leitura das respostas em voz alta e ditado por voz, conforme suporte do navegador.
+- Leitura automática e sob demanda usando primeiro a síntese de voz instalada no Android, inclusive offline quando a voz pt-BR estiver baixada no aparelho; ditado por voz conforme o serviço de reconhecimento do Android/navegador.
 - Consulta opcional de clima, hora local e previsão para amanhã com permissão de localização.
 - Anexos de imagens, vídeos e documentos no modo online.
 
@@ -43,7 +43,7 @@ Consulte [IA gratuita](docs/IA-GRATUITA.md), [modo híbrido online/offline](docs
 
 O clima usa Open-Meteo. A localização do navegador é solicitada somente quando a pessoa toca no botão de clima. A consulta inclui condições atuais e previsão diária, e a hora é formatada com o fuso horário retornado pela API. As coordenadas não são enviadas ao modelo de IA: o usuário pode escolher compartilhar apenas o resumo meteorológico com o D.A.R.T.H.Y.
 
-O ditado depende da API de reconhecimento de voz do navegador. A leitura em voz alta usa a síntese de voz instalada no dispositivo. O acesso ao microfone é solicitado após tocar no botão de ditado ou gravação.
+O ditado depende da API de reconhecimento de voz do navegador/Android e pode exigir pacote de reconhecimento offline instalado no sistema. A leitura em voz alta usa primeiro a síntese local do dispositivo, tanto online quanto offline. A voz David da biblioteca ElevenLabs não está disponível pela API gratuita usada neste projeto; não é apresentada como ativa. O acesso ao microfone é solicitado após tocar no botão de ditado ou gravação.
 
 ## Segurança
 
