@@ -29,6 +29,9 @@ O identificador novo permite instalar o aplicativo de teste ao lado do APK antig
 
 ## Build automatizado
 
+Última build de teste ARM64: [APK ARM64 (artefato GitHub Actions)](https://api.github.com/repos/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/artifacts/16545358008/zip) · [execução e detalhes da build](https://github.com/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/runs/48828185644). A build passou pelas etapas de compilação e verificação de pacote, SDK e assinatura. O artefato expira em 10/01/2027.
+
+
 O workflow `.github/workflows/android.yml` instala Node.js 24, Java 21, Android SDK e Capacitor, copia o runtime local de Transformers.js, gera o projeto Android, aplica permissões, sincroniza os arquivos e compila um APK debug. O APK e o SHA-256 são publicados como artefatos do GitHub Actions por 30 dias.
 
 O projeto Android é gerado de forma reproduzível pelo workflow. Ainda não há um APK release assinado nem publicação automática em uma loja.
