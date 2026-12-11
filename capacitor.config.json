@@ -3,10 +3,10 @@
   "appName": "D.A.R.T.H.Y.",
   "webDir": "public",
   "server": {
-    "url": "https://darthy-ai-5sas.onrender.com",
+    "url": "https://darthy-ai-preview.onrender.com",
     "cleartext": false,
     "allowNavigation": [
-      "darthy-ai-5sas.onrender.com"
+      "darthy-ai-preview.onrender.com"
     ],
     "errorPath": "offline.html"
   },
