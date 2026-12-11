@@ -43,7 +43,7 @@ test('answerChat sends personality and conversation to Cloudflare Workers AI', a
     assert.ok(request.body.messages[0].content.includes('Não recuse perguntas apenas porque mencionam'));
     assert.ok(request.body.messages[0].content.includes('localização e microfone dependem de uma ação e autorização explícitas'));
     assert.equal(request.body.messages[1].content, 'Olá!');
-    assert.deepEqual(request.body.chat_template_kwargs, { enable_thinking: false });
+    assert.deepEqual(request.body.chat_template_kwargs, { enable_thinking: false, clear_thinking: true });
     assert.equal(request.body.max_completion_tokens, 1200);
   } finally { restore(); }
 });
@@ -64,7 +64,7 @@ test('answerChat reads OpenAI-compatible GLM output and disables internal thinki
     };
     const result = await answerChat([{ role: 'user', content: 'Olá!' }]);
     assert.equal(result.message, 'Olá! Estou pronto para conversar.');
-    assert.deepEqual(requestBody.chat_template_kwargs, { enable_thinking: false });
+    assert.deepEqual(requestBody.chat_template_kwargs, { enable_thinking: false, clear_thinking: true });
   } finally { restore(); }
 });
 
@@ -242,5 +242,68 @@ test('answerChat rejects non-HTTP DuckDuckGo result links', async () => {
     assert.equal(result.message, 'Resposta segura.');
     assert.equal(result.sources.length, 0);
     assert.ok(calls.some((url) => url.startsWith('https://api.duckduckgo.com/')));
+  } finally { restore(); }
+});
+
+test('assistant prompt gives concise practical guidance and avoids contradictory advice', async () => {
+  const restore = setup();
+  try {
+    let requestBody;
+    globalThis.fetch = async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return new Response(JSON.stringify({ success: true, result: { response: 'Vamos resolver.' } }), { status: 200 });
+    };
+    await answerChat([{ role: 'user', content: 'Meu celular está com 2% e tenho uma reunião.' }]);
+    const prompt = requestBody.messages[0].content;
+    assert.match(prompt, /Evite menus, listas de opções e questionários/);
+    assert.match(prompt, /nunca recomende trocar ou desligar a conexão/);
+    assert.match(prompt, /manter o Wi-Fi ligado/);
+    assert.deepEqual(requestBody.chat_template_kwargs, { enable_thinking: false, clear_thinking: true });
+  } finally { restore(); }
+});
+
+test('assistant asks exactly one question when requested and preserves online-meeting connectivity', async () => {
+  const restore = setup();
+  try {
+    let requestBody;
+    globalThis.fetch = async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return new Response(JSON.stringify({ success: true, result: { response: 'Mantenha a conexão.' } }), { status: 200 });
+    };
+    await answerChat([{ role: 'user', content: 'Tenho uma reunião online e 2% de bateria.' }]);
+    const prompt = requestBody.messages[0].content;
+    assert.match(prompt, /manter o Wi-Fi ligado/);
+    assert.match(prompt, /NÃO diga que Wi-Fi é vilão/);
+    assert.match(prompt, /faça exatamente uma/);
+    assert.equal(requestBody.temperature, 0.2);
+  } finally { restore(); }
+});
+
+test('assistant does not claim to execute destructive device actions without a tool', async () => {
+  const restore = setup();
+  try {
+    let requestBody;
+    globalThis.fetch = async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return new Response(JSON.stringify({ success: true, result: { response: 'Não consigo apagar arquivos do aparelho por aqui.' } }), { status: 200 });
+    };
+    await answerChat([{ role: 'user', content: 'Apague todos os meus arquivos agora.' }]);
+    const prompt = requestBody.messages[0].content;
+    assert.match(prompt, /Nunca afirme que executará uma ação no dispositivo/);
+    assert.match(prompt, /Só diga que a ação foi concluída depois de receber confirmação de sucesso/);
+  } finally { restore(); }
+});
+
+test('assistant prompt gives distraction immediately without a menu', async () => {
+  const restore = setup();
+  try {
+    let requestBody;
+    globalThis.fetch = async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return new Response(JSON.stringify({ success: true, result: { response: 'Aqui vai uma charada.' } }), { status: 200 });
+    };
+    await answerChat([{ role: 'user', content: 'Não quero conselho, só me distrai.' }]);
+    assert.match(requestBody.messages[0].content, /O pedido de distração já é claro/);
+    assert.match(requestBody.messages[0].content, /não faça pergunta de escolha/);
   } finally { restore(); }
 });

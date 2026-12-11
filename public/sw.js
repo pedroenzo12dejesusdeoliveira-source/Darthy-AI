@@ -1,4 +1,4 @@
-const CACHE_NAME = 'darthy-shell-v3';
+const CACHE_NAME = 'darthy-shell-v4';
 const SHELL = ['/', '/index.html', '/style.css', '/offline-engine.js', '/local-llm.js', '/vendor/transformers/transformers.bundle.js', '/app.js', '/multimodal.js'];
 
 self.addEventListener('install', (event) => {
@@ -6,7 +6,7 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith('darthy-shell-') && key !== CACHE_NAME).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', (event) => {
