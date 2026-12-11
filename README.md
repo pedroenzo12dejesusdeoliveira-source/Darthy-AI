@@ -8,7 +8,7 @@ Assistente pessoal web com interface estática, backend Node.js e Cloudflare Wor
 - **APK Android ARM64 (debug):** [Abrir a compilação e baixar o artefato APK](https://github.com/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/runs/48828185644)
 - **Página da compilação e artefatos:** https://github.com/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/runs/48828185644
 
-O APK foi compilado e passou pela verificação de pacote, SDK e assinatura. Como este repositório é privado, o download direto pela API REST do GitHub exige autenticação; entre no GitHub com acesso ao repositório, abra a compilação acima e baixe o artefato `darthy-android-arm64-v8a-debug` na seção Artifacts. O artefato expira em 10/01/2027. É uma build debug para testes, não uma versão release de loja.
+O APK é uma compilação debug ARM64. Como este repositório é privado, entre no GitHub com acesso ao repositório, abra a execução indicada acima e baixe o artefato `darthy-android-arm64-v8a-debug` na seção Artifacts. O artefato expira em 10/01/2027. É uma build de testes, não uma versão release de loja.
 
 ## Recursos
 
@@ -16,7 +16,7 @@ O APK foi compilado e passou pela verificação de pacote, SDK e assinatura. Com
 - Núcleo local leve para funções básicas sem internet.
 - Modelo generativo local opcional Qwen2.5-0.5B-Instruct, baixado sob demanda no aparelho.
 - Histórico de conversas salvo localmente no navegador.
-- Leitura automática e sob demanda usando primeiro a síntese de voz instalada no Android, inclusive offline quando a voz pt-BR estiver baixada no aparelho; ditado por voz conforme o serviço de reconhecimento do Android/navegador.
+- Voz neural personalizada **Voz do Darthy** via ElevenLabs quando a chave de API estiver configurada; Text-to-Speech nativo do Android como alternativa offline; ditado conforme o serviço de reconhecimento do Android/navegador.
 - Consulta opcional de clima, hora local e previsão para amanhã com permissão de localização.
 - Anexos de imagens, vídeos e documentos no modo online.
 
@@ -33,9 +33,9 @@ Configure no ambiente do serviço, nunca no GitHub:
 - `CLOUDFLARE_ACCOUNT_ID`
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_AI_MODEL` (modelo de texto; padrão `@cf/zai-org/glm-4.7-flash`)
-- `CLOUDFLARE_VISION_MODEL` (modelo de visão; padrão `@cf/meta/llama-3.2-11b-vision-instruct`)
+- `CLOUDFLARE_VISION_MODEL` (modelo de visão; padrão `@cf/meta/llama-3.2-11b-vision-instruct`)\n- `ELEVENLABS_API_KEY` (chave secreta da API de voz)\n- `ELEVENLABS_VOICE_ID` (padrão: `HqIWCdUxvd9O75OiTzWa`, Voz do Darthy)\n- `ELEVENLABS_MODEL_ID` (padrão: `eleven_v4`)
 
-Na prévia, o identificador da conta e os nomes dos modelos já estão definidos. Ainda é necessário cadastrar `CLOUDFLARE_API_TOKEN` diretamente nas variáveis do Render para habilitar inferência online. Nunca publique esse segredo no repositório, no APK ou no chat.
+Na prévia, `CLOUDFLARE_API_TOKEN` já está cadastrado. Para ativar a voz neural personalizada, falta cadastrar `ELEVENLABS_API_KEY` diretamente nas variáveis do Render. Nunca publique segredos no repositório, no APK ou no chat.
 
 Consulte [IA gratuita](docs/IA-GRATUITA.md), [modo híbrido online/offline](docs/OFFLINE-MODE.md) e [voz](docs/VOZ.md).
 
@@ -43,7 +43,7 @@ Consulte [IA gratuita](docs/IA-GRATUITA.md), [modo híbrido online/offline](docs
 
 O clima usa Open-Meteo. A localização do navegador é solicitada somente quando a pessoa toca no botão de clima. A consulta inclui condições atuais e previsão diária, e a hora é formatada com o fuso horário retornado pela API. As coordenadas não são enviadas ao modelo de IA: o usuário pode escolher compartilhar apenas o resumo meteorológico com o D.A.R.T.H.Y.
 
-O ditado depende da API de reconhecimento de voz do navegador/Android e pode exigir pacote de reconhecimento offline instalado no sistema. A leitura em voz alta usa primeiro a síntese local do dispositivo, tanto online quanto offline. A voz David da biblioteca ElevenLabs não está disponível pela API gratuita usada neste projeto; não é apresentada como ativa. O acesso ao microfone é solicitado após tocar no botão de ditado ou gravação.
+O ditado depende da API de reconhecimento de voz do navegador/Android e pode exigir pacote de reconhecimento offline instalado no sistema. A leitura em voz alta prioriza a voz neural personalizada Voz do Darthy quando a API ElevenLabs está configurada e disponível; em caso contrário, usa a síntese local do dispositivo. O acesso ao microfone é solicitado após tocar no botão de ditado ou gravação.
 
 ## Segurança
 
