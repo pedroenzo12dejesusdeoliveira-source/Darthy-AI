@@ -24,7 +24,8 @@
       env.backends.onnx.wasm.wasmPaths = '/vendor/transformers/';
       env.backends.onnx.wasm.numThreads = 1;
       env.logLevel = 40;
-      const model = await pipeline('text-generation', MODEL_ID, {\n        device: 'wasm',
+      const model = await pipeline('text-generation', MODEL_ID, {
+        device: 'wasm',
         dtype: 'q4f16',
         revision: MODEL_REVISION,
         progress_callback: (info) => progress(info, onProgress)
