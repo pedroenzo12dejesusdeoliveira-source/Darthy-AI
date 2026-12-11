@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#080d18">
-  <meta name="description" content="D.A.R.T.H.Y. - seu assistente pessoal inteligente">
+  <meta name="description" content="D.A.R.T.H.Y. - assistente pessoal online e com núcleo local offline">
+  <meta name="darthy-api-base" content="https://darthy-ai-preview.onrender.com">
   <title>D.A.R.T.H.Y. | Assistente</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -38,7 +39,7 @@
     <main class="main" id="main">
       <section class="welcome" id="welcome">
         <div class="orb-wrap"><div class="orb-halo"></div><div class="orb"><div class="orb-core"></div></div><div class="orb-ring ring-one"></div><div class="orb-ring ring-two"></div></div>
-        <div class="eyebrow">NÚCLEO DE INTELIGÊNCIA · ONLINE QUANDO CONECTADO</div>
+        <div class="eyebrow">NÚCLEO HÍBRIDO · ONLINE E OFFLINE</div>
         <h1>Olá<span id="helloName"></span>. O que vamos fazer hoje?</h1>
         <p class="intro">Sou o D.A.R.T.H.Y. Posso ajudar você a aprender, criar ideias, resolver problemas ou simplesmente conversar. Escreva ou envie sua voz.</p>
         <div class="suggestions">
@@ -73,7 +74,9 @@
     </form>
   </dialog>
   <div class="toast" id="toast"></div>
+  <script src="offline-engine.js"></script>
   <script src="app.js"></script>
+  <script>if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script>
   <script src="multimodal.js"></script>
 </body>
 </html>
