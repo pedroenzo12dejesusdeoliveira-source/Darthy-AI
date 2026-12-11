@@ -236,7 +236,11 @@ async function send(retry = false) {
   } catch (error) {
     let localReply = '';
     const hasAttachments = Boolean(chat.messages.at(-1)?.attachments?.length || window.DarthyAttachments?.hasAttachments?.());
-    if (!hasAttachments && window.DarthyLocalLLM?.isPrepared?.()) {
+    const lastUserText = String(history.at(-1)?.content || '').trim();
+    const isLocalNoteCommand = /^(?:lembre-se que|lembre que|guarde que|anote que|o que voce lembra|minhas memorias|o que eu pedi para lembrar|esqueca|apague da memoria|remova da memoria)/i.test(lastUserText.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+    if (isLocalNoteCommand || hasAttachments) {
+      localReply = window.DarthyOffline?.reply(history, { hasAttachments }) || '';
+    } else if (window.DarthyLocalLLM?.isPrepared?.()) {
       try { localReply = await window.DarthyLocalLLM.reply(history); } catch { /* Usa o núcleo local leve como fallback. */ }
     }
     if (!localReply) localReply = window.DarthyOffline?.reply(history, { hasAttachments }) || '';
