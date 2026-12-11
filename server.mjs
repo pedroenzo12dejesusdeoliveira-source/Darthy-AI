@@ -29,7 +29,7 @@ async function readJsonBody(request) {
   let raw = '';
   for await (const chunk of request) {
     raw += chunk;
-    if (Buffer.byteLength(raw, 'utf8') > 100_000) { const error = new Error('Mensagem muito grande.'); error.statusCode = 413; throw error; }
+    if (Buffer.byteLength(raw, 'utf8') > 12 * 1024 * 1024) { const error = new Error('Mensagem e anexos ultrapassam o limite total de 12 MB.'); error.statusCode = 413; throw error; }
   }
   try { return JSON.parse(raw || '{}'); }
   catch { const error = new Error('O corpo da requisição precisa ser um JSON válido.'); error.statusCode = 400; throw error; }
@@ -39,7 +39,7 @@ async function handleChat(request, response) {
   try {
     const body = await readJsonBody(request);
     if (!Array.isArray(body.messages)) return json(response, 400, { ok: false, error: 'Envie o histórico de mensagens no campo messages.' });
-    const result = await answerChat(body.messages, { search: body.search === true });
+    const result = await answerChat(body.messages, { search: body.search === true, attachments: body.attachments || [] });
     return json(response, 200, { ok: true, ...result });
   } catch (error) {
     // Nunca registrar mensagens brutas da API: elas podem conter identificadores ou segredos.
