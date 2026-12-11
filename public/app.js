@@ -36,15 +36,17 @@ async function checkConnection(force = false) {
     try {
       const response = await fetch(apiUrl('/api/health'), { cache: 'no-store', signal: controller.signal });
       const data = await response.json().catch(() => ({}));
-      state.backendOnline = Boolean(response.ok && data.ok === true && data.aiConfigured !== false);
-      state.ttsConfigured = Boolean(state.backendOnline && data.ttsConfigured === true);
-      if (!state.backendOnline) throw new Error('backend_unavailable');
+      if (!response.ok || data.ok !== true) throw new Error('server_unavailable');
+      state.backendOnline = data.aiConfigured !== false;
+      state.ttsConfigured = data.ttsConfigured === true;
       if (status) {
-        status.textContent = 'ONLINE';
-        status.title = 'Servidor e IA online disponíveis. A conexão será monitorada automaticamente.';
-        status.parentElement.classList.remove('offline');
+        status.textContent = state.backendOnline ? 'ONLINE' : 'MODO LOCAL';
+        status.title = state.backendOnline
+          ? 'Servidor e IA online disponíveis. A conexão será monitorada automaticamente.'
+          : 'Servidor acessível, mas a IA em nuvem não está configurada. Usando o modelo local.';
+        status.parentElement.classList.toggle('offline', !state.backendOnline);
       }
-      return true;
+      return state.backendOnline;
     } catch {
       state.backendOnline = false;
       state.ttsConfigured = false;
@@ -324,7 +326,7 @@ async function speak(text) {
   // A voz ElevenLabs só é chamada quando o servidor confirma que a chave está configurada.
   if (navigator.onLine !== false) {
     if (Date.now() - state.connectionCheckedAt > 12000) await checkConnection(true);
-    if (state.backendOnline && state.ttsConfigured) {
+    if (state.ttsConfigured) {
       try {
         const response = await fetch(apiUrl('/api/tts'), {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
