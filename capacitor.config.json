@@ -3,12 +3,9 @@
   "appName": "D.A.R.T.H.Y.",
   "webDir": "public",
   "server": {
-    "url": "https://darthy-ai-preview.onrender.com",
-    "cleartext": false,
     "allowNavigation": [
       "darthy-ai-preview.onrender.com"
-    ],
-    "errorPath": "offline.html"
+    ]
   },
   "android": {
     "backgroundColor": "#080d18",
