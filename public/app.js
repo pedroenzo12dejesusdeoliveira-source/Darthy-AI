@@ -259,6 +259,27 @@ async function speak(text) {
   if (state.currentAudio) { state.currentAudio.pause(); state.currentAudio = null; }
   const nativeTTS = window.Capacitor?.Plugins?.TextToSpeech;
   const speed = Number($('#voiceSpeed')?.value || 0.92);
+
+  // The Darthy neural voice is the primary voice whenever the server is online
+  // and ELEVENLABS_API_KEY is configured. Device TTS is the free/offline fallback.
+  if (navigator.onLine !== false) {
+    try {
+      const response = await fetch(apiUrl('/api/tts'), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: content, speed })
+      });
+      if (!response.ok) throw new Error('Voz neural indisponível (' + response.status + ').');
+      const blob = await response.blob();
+      const audioUrl = URL.createObjectURL(blob);
+      const audio = new Audio(audioUrl);
+      state.currentAudio = audio;
+      audio.onended = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; };
+      audio.onerror = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; };
+      await audio.play();
+      return;
+    } catch (error) { console.warn('Darthy neural voice unavailable; using device voice.', error); }
+  }
+
   if (nativeTTS?.speak) {
     try {
       const selectedIndex = Number($('#voiceSelect')?.value);
@@ -266,17 +287,13 @@ async function speak(text) {
       if (Number.isInteger(selectedIndex) && selectedIndex >= 0) options.voice = selectedIndex;
       await nativeTTS.speak(options);
       return;
-    } catch (error) {
-      console.warn('Native Android TTS failed; trying browser fallback.', error);
-    }
+    } catch (error) { console.warn('Native Android TTS failed; trying browser fallback.', error); }
   }
   if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
     try {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(content);
-      utterance.lang = 'pt-BR';
-      utterance.rate = speed;
-      utterance.pitch = 0.92;
+      utterance.lang = 'pt-BR'; utterance.rate = speed; utterance.pitch = 0.92;
       const selected = $('#voiceSelect')?.value;
       const voice = state.voices.find((item) => item.name === selected);
       if (voice) utterance.voice = voice;
@@ -284,24 +301,7 @@ async function speak(text) {
       return;
     } catch (error) { console.warn('Browser TTS failed.', error); }
   }
-  if (navigator.onLine !== false) {
-    try {
-      const response = await fetch(apiUrl('/api/tts'), {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: content, speed })
-      });
-      if (!response.ok) throw new Error('Voz remota indisponível.');
-      const blob = await response.blob();
-      const audioUrl = URL.createObjectURL(blob);
-      const audio = new Audio(audioUrl);
-      state.currentAudio = audio;
-      audio.onended = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; };
-      audio.onerror = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; toast('Não consegui reproduzir o áudio remoto.'); };
-      await audio.play();
-      return;
-    } catch (error) { console.warn('Remote TTS unavailable.', error); }
-  }
-  toast('Nenhum mecanismo de voz está disponível. Toque em “Configurar voz do Android” para instalar uma voz.');
+  toast('Nenhuma voz está disponível. Instale uma voz em português nas configurações de fala do Android.');
 }
 async function loadVoices() {
   const select = $('#voiceSelect');
