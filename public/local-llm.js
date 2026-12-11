@@ -26,6 +26,7 @@
     }
     if (loading) return loading;
 
+    lastProgress = 0;
     loading = (async () => {
       if (!('caches' in window)) throw new Error('Este WebView não oferece armazenamento de modelos offline.');
       onProgress?.({ percent: lastProgress, status: 'runtime' });
@@ -33,7 +34,7 @@
       const { pipeline, env } = await import('/vendor/transformers/transformers.bundle.js');
       env.useBrowserCache = true;
       env.useWasmCache = true;
-      env.allowRemoteModels = true;
+      env.allowRemoteModels = navigator.onLine !== false;
       env.backends.onnx.wasm.wasmPaths = '/vendor/transformers/';
       env.backends.onnx.wasm.numThreads = 1;
       env.backends.onnx.wasm.proxy = false;
@@ -98,7 +99,9 @@
   }
 
   async function prepare(onProgress) {
-    if (navigator.onLine === false) throw new Error('Conecte-se à internet para baixar o modelo local pela primeira vez.');
+    if (navigator.onLine === false && !localStorage.getItem('darthy.local.model.prepared')) {
+      throw new Error('Conecte-se à internet para baixar o modelo local pela primeira vez.');
+    }
     await load(onProgress);
     return { ready: true, model: MODEL_ID, size: MODEL_SIZE_LABEL };
   }
