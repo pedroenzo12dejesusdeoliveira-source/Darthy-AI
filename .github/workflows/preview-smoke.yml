@@ -1,0 +1,71 @@
+name: D.A.R.T.H.Y. Preview Smoke Test
+
+on:
+  push:
+    branches: [feature/multimodal-attachments-camera]
+  workflow_dispatch:
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wait for Render preview and verify live conversation
+        run: |
+          node --input-type=module <<'NODE'
+          const base = 'https://darthy-ai-preview.onrender.com';
+          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          let health = null;
+          let lastError = 'preview did not respond';
+
+          for (let attempt = 1; attempt <= 18; attempt++) {
+            try {
+              const response = await fetch(base + '/api/health', {
+                cache: 'no-store',
+                signal: AbortSignal.timeout(12000)
+              });
+              const data = await response.json();
+              if (response.ok && data.ok === true) {
+                health = data;
+                break;
+              }
+              lastError = 'health endpoint returned HTTP ' + response.status;
+            } catch (error) {
+              lastError = error.message || String(error);
+            }
+            console.log('Preview warm-up attempt ' + attempt + '/18: ' + lastError);
+            await sleep(8000);
+          }
+
+          if (!health) throw new Error('Render preview unavailable: ' + lastError);
+          if (health.aiConfigured !== true) throw new Error('Cloudflare AI is not configured in Render preview.');
+          console.log('Health OK. Model: ' + health.model + '. Neural voice configured: ' + Boolean(health.ttsConfigured));
+          if (!health.ttsConfigured) console.warn('ELEVENLABS_API_KEY is missing; Android TTS fallback is expected.');
+
+          async function ask(messages) {
+            const response = await fetch(base + '/api/chat', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ messages }),
+              signal: AbortSignal.timeout(70000)
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || data.ok !== true || typeof data.message !== 'string' || !data.message.trim()) {
+              throw new Error('Chat smoke test failed (HTTP ' + response.status + '): ' + (data.error || 'empty response'));
+            }
+            return data.message;
+          }
+
+          const direct = await ask([{ role: 'user', content: 'Para este teste, responda somente com a palavra PONTE.' }]);
+          if (!/PONTE/i.test(direct)) throw new Error('Direct response did not contain the expected marker PONTE: ' + direct);
+          console.log('PASS: direct chat response.');
+
+          const memory = await ask([
+            { role: 'user', content: 'Meu código de teste é DART-47. Guarde nesta conversa.' },
+            { role: 'assistant', content: 'Entendido. Vou considerar DART-47 o código de teste nesta conversa.' },
+            { role: 'user', content: 'Qual é o código de teste? Responda apenas o código.' }
+          ]);
+          if (!memory.includes('DART-47')) throw new Error('Context test failed: expected DART-47, got: ' + memory);
+          console.log('PASS: multi-turn context retention.');
+          console.log('D.A.R.T.H.Y. preview smoke test completed successfully.');
+          NODE
