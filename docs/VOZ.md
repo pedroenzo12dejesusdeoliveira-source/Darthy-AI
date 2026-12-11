@@ -9,8 +9,8 @@ A interface oferece:
 - Controle de velocidade.
 - Preferências guardadas localmente no dispositivo.
 
-A síntese usa a API SpeechSynthesis do próprio navegador/dispositivo. O timbre, a disponibilidade de vozes masculinas em português e a qualidade variam conforme o mecanismo de voz instalado. O tom é configurado mais grave e a velocidade é ligeiramente reduzida, mas não há garantia de uma voz masculina grave em todos os aparelhos.
+A síntese usa primeiro a API SpeechSynthesis do próprio navegador/dispositivo. Assim, a leitura funciona tanto online quanto offline, desde que o Android tenha uma voz pt-BR instalada e disponível sem rede. O timbre, a disponibilidade de vozes masculinas em português e a qualidade variam conforme o mecanismo de voz instalado. O app guarda a escolha e a velocidade localmente. O fallback remoto só é tentado se o aparelho não oferecer síntese local.
 
 ## Evolução para voz neural
 
-A API antiga de Speech da OpenAI está marcada como obsoleta com desligamento em 6 de janeiro de 2027. Para uma integração neural nova, avaliar a Realtime API com credenciais efêmeras emitidas pelo servidor. Nunca expor a chave principal da OpenAI no navegador. A seleção final de voz deve ser testada em português brasileiro e divulgada como voz gerada por IA.
+A voz David da biblioteca ElevenLabs não está habilitada pela API gratuita usada neste projeto. Portanto, não afirmamos que essa voz está ativa. A voz do Android é a opção gratuita principal. Para ditado por voz, o navegador usa o serviço de reconhecimento de fala disponível no Android; para ditado sem internet, o usuário precisa baixar o idioma português no mecanismo de reconhecimento do aparelho, se ele oferecer essa opção. A disponibilidade varia por versão do Android e pelo provedor de voz instalado.
