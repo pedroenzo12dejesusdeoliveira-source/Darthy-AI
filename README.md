@@ -2,6 +2,14 @@
 
 Assistente pessoal web com interface estática, backend Node.js e Cloudflare Workers AI.
 
+## Site e aplicativo Android
+
+- **Site de prévia:** https://darthy-ai-preview.onrender.com
+- **APK Android ARM64 (debug):** [Baixar o artefato APK ARM64](https://api.github.com/repos/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/artifacts/16545358008/zip)
+- **Detalhes da compilação:** https://github.com/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/runs/48828185644
+
+O APK passou pela compilação e verificação de pacote, SDK e assinatura. O download do GitHub Actions é um ZIP que contém o APK e expira em 10/01/2027. Esta é uma versão debug para testes.
+
 ## Recursos
 
 - Conversa com o núcleo de IA Cloudflare Workers AI.
