@@ -33,7 +33,10 @@ Configure no ambiente do serviço, nunca no GitHub:
 - `CLOUDFLARE_ACCOUNT_ID`
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_AI_MODEL` (modelo de texto; padrão `@cf/zai-org/glm-4.7-flash`)
-- `CLOUDFLARE_VISION_MODEL` (modelo de visão; padrão `@cf/meta/llama-3.2-11b-vision-instruct`)\n- `ELEVENLABS_API_KEY` (chave secreta da API de voz)\n- `ELEVENLABS_VOICE_ID` (padrão: `HqIWCdUxvd9O75OiTzWa`, Voz do Darthy)\n- `ELEVENLABS_MODEL_ID` (padrão: `eleven_v4`)
+- `CLOUDFLARE_VISION_MODEL` (modelo de visão; padrão `@cf/meta/llama-3.2-11b-vision-instruct`)
+- `ELEVENLABS_API_KEY` (chave secreta da API de voz)
+- `ELEVENLABS_VOICE_ID` (padrão: `HqIWCdUxvd9O75OiTzWa`, Voz do Darthy)
+- `ELEVENLABS_MODEL_ID` (padrão: `eleven_v4`)
 
 Na prévia, `CLOUDFLARE_API_TOKEN` já está cadastrado. Para ativar a voz neural personalizada, falta cadastrar `ELEVENLABS_API_KEY` diretamente nas variáveis do Render. Nunca publique segredos no repositório, no APK ou no chat.
 
