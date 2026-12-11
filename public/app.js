@@ -370,7 +370,7 @@ async function speak(text) {
       const selected = preferred || available.find((item) => String(item.index) === $('#voiceSelect')?.value);
       const options = {
         text: content, lang: 'pt-BR', rate: speed,
-        pitch: selected ? 1 : (gender === 'female' ? 1.06 : 0.94),
+        pitch: preferred ? 1 : (gender === 'female' ? 1.06 : 0.94),
         volume: 1, queueStrategy: 0
       };
       if (selected) options.voice = selected.index;
