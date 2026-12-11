@@ -1,7 +1,7 @@
 (() => {
   const MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
   const MODEL_REVISION = '516c8d04add8a80c5228f32102b57953b8d421a9';
-  const MODEL_SIZE_LABEL = 'aproximadamente 483 MB';
+  const MODEL_SIZE_LABEL = 'aproximadamente 483 MB com GPU ou 512 MB no modo CPU';
   let generator = null;
   let loading = null;
   let lastProgress = 0;
@@ -24,12 +24,25 @@
       env.backends.onnx.wasm.wasmPaths = '/vendor/transformers/';
       env.backends.onnx.wasm.numThreads = 1;
       env.logLevel = 40;
-      const model = await pipeline('text-generation', MODEL_ID, {
-        device: 'wasm',
-        dtype: 'q4f16',
+      const options = {
         revision: MODEL_REVISION,
         progress_callback: (info) => progress(info, onProgress)
-      });
+      };
+      let adapter = null;
+      try {
+        if (navigator.gpu?.requestAdapter) adapter = await navigator.gpu.requestAdapter({ powerPreference: 'low-power' });
+      } catch (error) { console.warn('WebGPU indisponível; usando CPU/WASM.', error); }
+      let model;
+      if (adapter) {
+        try {
+          model = await pipeline('text-generation', MODEL_ID, { ...options, device: 'webgpu', dtype: 'q4f16' });
+        } catch (error) {
+          console.warn('Falha ao iniciar modelo na GPU; tentando CPU/WASM.', error);
+          model = await pipeline('text-generation', MODEL_ID, { ...options, device: 'wasm', dtype: 'q8' });
+        }
+      } else {
+        model = await pipeline('text-generation', MODEL_ID, { ...options, device: 'wasm', dtype: 'q8' });
+      }
       generator = model;
       localStorage.setItem('darthy.local.model.prepared', 'true');
       lastProgress = 100;
