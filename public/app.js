@@ -256,89 +256,96 @@ async function send(retry = false) {
 async function speak(text) {
   if (!text) return;
   const content = String(text).slice(0, 4000);
-  if (state.currentAudio) {
-    state.currentAudio.pause();
-    state.currentAudio = null;
+  if (state.currentAudio) { state.currentAudio.pause(); state.currentAudio = null; }
+  const nativeTTS = window.Capacitor?.Plugins?.TextToSpeech;
+  const speed = Number($('#voiceSpeed')?.value || 0.92);
+  if (nativeTTS?.speak) {
+    try {
+      const selectedIndex = Number($('#voiceSelect')?.value);
+      const options = { text: content, lang: 'pt-BR', rate: speed, pitch: 0.92, volume: 1, queueStrategy: 0 };
+      if (Number.isInteger(selectedIndex) && selectedIndex >= 0) options.voice = selectedIndex;
+      await nativeTTS.speak(options);
+      return;
+    } catch (error) {
+      console.warn('Native Android TTS failed; trying browser fallback.', error);
+    }
   }
-  // A voz do sistema é a opção principal: funciona sem enviar a conversa
-  // para outro serviço e pode continuar disponível em modo avião.
   if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(content);
-    utterance.lang = 'pt-BR';
-    utterance.rate = Number($('#voiceSpeed')?.value || 0.92);
-    utterance.pitch = 0.88;
-    const selected = $('#voiceSelect')?.value;
-    const voice = state.voices.find((item) => item.name === selected);
-    if (voice) utterance.voice = voice;
-    utterance.onerror = () => toast('Não consegui reproduzir a voz. Confira se há uma voz em português instalada no Android.');
-    window.speechSynthesis.speak(utterance);
-    return;
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(content);
+      utterance.lang = 'pt-BR';
+      utterance.rate = speed;
+      utterance.pitch = 0.92;
+      const selected = $('#voiceSelect')?.value;
+      const voice = state.voices.find((item) => item.name === selected);
+      if (voice) utterance.voice = voice;
+      window.speechSynthesis.speak(utterance);
+      return;
+    } catch (error) { console.warn('Browser TTS failed.', error); }
   }
-  // Fallback remoto somente quando o dispositivo não oferece síntese local.
   if (navigator.onLine !== false) {
     try {
       const response = await fetch(apiUrl('/api/tts'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: content, speed: Number($('#voiceSpeed')?.value || 0.92) })
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: content, speed })
       });
       if (!response.ok) throw new Error('Voz remota indisponível.');
       const blob = await response.blob();
       const audioUrl = URL.createObjectURL(blob);
       const audio = new Audio(audioUrl);
       state.currentAudio = audio;
-      audio.onended = () => {
-        URL.revokeObjectURL(audioUrl);
-        if (state.currentAudio === audio) state.currentAudio = null;
-      };
-      audio.onerror = () => {
-        URL.revokeObjectURL(audioUrl);
-        if (state.currentAudio === audio) state.currentAudio = null;
-        toast('Não consegui reproduzir o áudio remoto.');
-      };
+      audio.onended = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; };
+      audio.onerror = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; toast('Não consegui reproduzir o áudio remoto.'); };
       await audio.play();
       return;
-    } catch { /* Não há voz remota configurada; mantém a experiência honesta. */ }
+    } catch (error) { console.warn('Remote TTS unavailable.', error); }
   }
-  toast('Este aparelho não oferece síntese de voz local e a voz online está indisponível.');
+  toast('Nenhum mecanismo de voz está disponível. Toque em “Configurar voz do Android” para instalar uma voz.');
 }
-function loadVoices() {
-  if (!('speechSynthesis' in window)) return;
-  state.voices = window.speechSynthesis.getVoices();
-  const select = $('#voiceSelect'); if (!select) return;
+async function loadVoices() {
+  const select = $('#voiceSelect');
+  if (!select) return;
   const previous = localStorage.getItem('darthy.voice.name') || select.value;
-  select.replaceChildren();
-  const available = state.voices.filter((voice) => voice.lang.toLowerCase().startsWith('pt'));
-  const choices = available.length ? available : state.voices;
-  for (const voice of choices) {
-    const option = document.createElement('option'); option.value = voice.name;
-    option.textContent = voice.name + ' · ' + voice.lang; select.append(option);
+  const nativeTTS = window.Capacitor?.Plugins?.TextToSpeech;
+  if (nativeTTS?.getSupportedVoices) {
+    try {
+      const result = await nativeTTS.getSupportedVoices();
+      const voices = Array.isArray(result?.voices) ? result.voices : [];
+      if (voices.length) {
+        state.voices = voices;
+        const portuguese = voices.map((voice, index) => ({ voice, index })).filter(({voice}) => String(voice.lang || '').toLowerCase().startsWith('pt'));
+        const choices = portuguese.length ? portuguese : voices.map((voice, index) => ({voice,index}));
+        select.replaceChildren();
+        for (const {voice,index} of choices) {
+          const option = document.createElement('option');
+          option.value = String(index);
+          option.textContent = (voice.name || voice.voiceURI || 'Voz do Android') + ' · ' + (voice.lang || 'idioma não informado') + (voice.localService ? ' · offline' : ' · online');
+          select.append(option);
+        }
+        const saved = choices.find(({voice,index}) => String(index) === previous || voice.voiceURI === previous);
+        if (saved) select.value = String(saved.index);
+        return;
+      }
+    } catch (error) { console.warn('Could not enumerate Android TTS voices.', error); }
   }
-  if (choices.some((voice) => voice.name === previous)) select.value = previous;
-  else {
-    const likelyMale = choices.find((voice) => /male|mascul|daniel|jorge|antonio|antônio|ricardo|carlos/i.test(voice.name));
-    if (likelyMale) select.value = likelyMale.name;
+  if ('speechSynthesis' in window) {
+    state.voices = window.speechSynthesis.getVoices();
+    const choices = state.voices.filter((voice) => voice.lang.toLowerCase().startsWith('pt'));
+    const available = choices.length ? choices : state.voices;
+    select.replaceChildren();
+    for (const voice of available) {
+      const option = document.createElement('option'); option.value = voice.name;
+      option.textContent = voice.name + ' · ' + voice.lang; select.append(option);
+    }
+    if (available.some((voice) => voice.name === previous)) select.value = previous;
+  }
+  if (!select.options.length) {
+    const option = document.createElement('option'); option.value = ''; option.textContent = 'Nenhuma voz instalada no Android'; select.append(option);
   }
 }
-if ('speechSynthesis' in window) {
-  loadVoices();
-  window.speechSynthesis.onvoiceschanged = loadVoices;
-}
-$('#voiceSettings').onclick = () => {
-  const panel = $('#voicePanel'); panel.hidden = !panel.hidden;
-};
-$('#voiceEnabled').checked = localStorage.getItem('darthy.voice.enabled') === 'true';
-$('#voiceEnabled').onchange = (event) => {
-  localStorage.setItem('darthy.voice.enabled', String(event.target.checked));
-  if (!event.target.checked && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-  toast(event.target.checked ? 'Leitura automática ativada.' : 'Leitura automática desativada.');
-};
-$('#voiceSelect').onchange = (event) => localStorage.setItem('darthy.voice.name', event.target.value);
-$('#voiceSpeed').value = localStorage.getItem('darthy.voice.speed') || '0.92';
-$('#voiceSpeed').oninput = (event) => localStorage.setItem('darthy.voice.speed', event.target.value);
-$('#testVoice').onclick = () => speak('Boa noite. Sistemas operacionais. Estou à sua disposição. Como posso ajudar?');
-
+void loadVoices();
+if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => { if (!window.Capacitor?.Plugins?.TextToSpeech) void loadVoices(); };
 $('#offlineAiButton').onclick = () => {
   const panel = $('#offlineAiPanel');
   panel.hidden = !panel.hidden;
