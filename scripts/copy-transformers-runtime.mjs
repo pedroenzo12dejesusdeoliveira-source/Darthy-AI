@@ -1,15 +1,31 @@
 import { mkdir, readdir, copyFile } from 'node:fs/promises';
 import path from 'node:path';
+import { build } from 'esbuild';
 
-const source = path.resolve('node_modules/@huggingface/transformers/dist');
 const destination = path.resolve('public/vendor/transformers');
 await mkdir(destination, { recursive: true });
-const entries = await readdir(source, { withFileTypes: true });
-const runtimeFiles = entries.filter((entry) => entry.isFile() && /\.(?:js|mjs|wasm)$/.test(entry.name));
-if (!runtimeFiles.some((entry) => entry.name === 'transformers.web.min.js')) {
-  throw new Error('Transformers.js browser runtime not found in the installed package.');
-}
+
+// Bundle Transformers.js and ONNX Runtime's JavaScript dependencies together.
+// This prevents Android WebView from encountering unresolved bare imports such as
+// "onnxruntime-common" when the model is initialized from a local APK.
+await build({
+  entryPoints: ['@huggingface/transformers'],
+  bundle: true,
+  platform: 'browser',
+  format: 'esm',
+  target: ['es2022'],
+  outfile: path.join(destination, 'transformers.bundle.js'),
+  logLevel: 'info',
+  sourcemap: false
+});
+
+const ortDist = path.resolve('node_modules/onnxruntime-web/dist');
+const entries = await readdir(ortDist, { withFileTypes: true });
+const runtimeFiles = entries.filter((entry) => entry.isFile() && /\\.(?:wasm|mjs)$/.test(entry.name));
 for (const entry of runtimeFiles) {
-  await copyFile(path.join(source, entry.name), path.join(destination, entry.name));
+  await copyFile(path.join(ortDist, entry.name), path.join(destination, entry.name));
 }
-console.log('Transformers.js browser runtime copied to public/vendor/transformers.');
+if (!runtimeFiles.some((entry) => entry.name.endsWith('.wasm'))) {
+  throw new Error('ONNX Runtime WebAssembly assets were not found.');
+}
+console.log(`Bundled Transformers.js and copied ${runtimeFiles.length} ONNX Runtime assets.`);
