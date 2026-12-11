@@ -20,12 +20,13 @@
       <section class="voice-panel" id="voicePanel" hidden aria-label="Configurações de voz">
         <strong>Voz do D.A.R.T.H.Y.</strong>
         <label class="voice-toggle"><input id="voiceEnabled" type="checkbox"> Ler respostas automaticamente</label>
-        <label for="voiceSelect">Voz disponível no dispositivo</label>
+        <label>Voz principal: <strong>David · Audiobook &amp; Documentary (ElevenLabs)</strong></label>
+        <label for="voiceSelect">Voz alternativa do dispositivo</label>
         <select id="voiceSelect"></select>
         <label for="voiceSpeed">Velocidade <span id="voiceSpeedValue"></span></label>
         <input id="voiceSpeed" type="range" min="0.75" max="1.15" step="0.05" value="0.92">
         <button id="testVoice" type="button">▶ Testar voz</button>
-        <small>Voz sintetizada pelo dispositivo. A voz e o timbre disponíveis dependem do Android ou navegador.</small>
+        <small>A voz personalizada é gerada pela ElevenLabs. Se o serviço estiver indisponível, o D.A.R.T.H.Y. usa a voz alternativa do dispositivo.</small>
       </section>
     </header>
     <aside class="sidebar" id="sidebar">
@@ -51,6 +52,7 @@
         <div class="composer">
           <textarea id="messageInput" rows="1" placeholder="Converse com o D.A.R.T.H.Y...." aria-label="Escreva sua mensagem"></textarea>
           <div class="composer-actions">
+            <button class="tool-btn" id="webSearchToggle" type="button" title="Pesquisar na web nesta mensagem" aria-label="Pesquisar na web" aria-pressed="false">🌐</button>
             <button class="tool-btn" id="voiceInput" title="Ditado por voz" aria-label="Ditado por voz">🎙</button>
             <button class="tool-btn" id="recordAudio" title="Gravar áudio" aria-label="Gravar áudio">◉</button>
             <span class="hint">Enter para enviar · Shift + Enter para pular linha</span>
