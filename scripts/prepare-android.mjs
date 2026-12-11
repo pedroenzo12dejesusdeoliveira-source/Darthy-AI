@@ -49,7 +49,7 @@ await writeFile(variablesPath, variables);
 const appGradlePath = "android/app/build.gradle";
 let appGradle = await readFile(appGradlePath, "utf8");
 if (!appGradle.includes("abiFilters")) {
-  const defaultConfig = appGradle.match(/defaultConfig\s*\\{/);
+  const defaultConfig = appGradle.match(/defaultConfig\s*\{/);
   if (!defaultConfig) throw new Error("Bloco defaultConfig não encontrado no app/build.gradle.");
   appGradle = appGradle.replace(defaultConfig[0], defaultConfig[0] + "\n        ndk { abiFilters 'arm64-v8a' }");
 }
