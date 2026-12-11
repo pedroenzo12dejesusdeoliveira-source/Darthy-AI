@@ -1,0 +1,77 @@
+(() => {
+  const MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
+  const MODEL_SIZE_LABEL = 'aproximadamente 483 MB';
+  let generator = null;
+  let loading = null;
+  let lastProgress = 0;
+
+  function progress(info, callback) {
+    if (info?.status === 'progress' && Number.isFinite(info.progress)) lastProgress = Math.max(0, Math.min(100, Math.round(info.progress)));
+    if (info?.status === 'progress_total' && Number.isFinite(info.progress)) lastProgress = Math.max(0, Math.min(100, Math.round(info.progress)));
+    callback?.({ percent: lastProgress, status: info?.status || 'loading', file: String(info?.file || '').split('/').pop() });
+  }
+
+  async function load(onProgress) {
+    if (generator) return generator;
+    if (loading) return loading;
+    loading = (async () => {
+      if (!('caches' in window)) throw new Error('Este WebView não oferece armazenamento de modelos offline.');
+      const { pipeline, env } = await import('/vendor/transformers/transformers.web.min.js');
+      env.useBrowserCache = true;
+      env.useWasmCache = true;
+      env.allowRemoteModels = true;
+      env.backends.onnx.wasm.wasmPaths = '/vendor/transformers/';
+      env.backends.onnx.wasm.numThreads = 1;
+      env.logLevel = 'error';
+      const model = await pipeline('text-generation', MODEL_ID, {
+        dtype: 'q4f16',
+        progress_callback: (info) => progress(info, onProgress)
+      });
+      generator = model;
+      lastProgress = 100;
+      try { await navigator.storage?.persist?.(); } catch {}
+      return generator;
+    })();
+    try { return await loading; }
+    finally { loading = null; }
+  }
+
+  async function prepare(onProgress) {
+    if (navigator.onLine === false) throw new Error('Conecte-se à internet para baixar o modelo local pela primeira vez.');
+    await load(onProgress);
+    return { ready: true, model: MODEL_ID, size: MODEL_SIZE_LABEL };
+  }
+
+  async function reply(messages) {
+    const model = await load();
+    const history = (Array.isArray(messages) ? messages : [])
+      .filter((item) => item && (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string')
+      .slice(-8)
+      .map((item) => ({ role: item.role, content: item.content.slice(0, 1800) }));
+    const prompt = [
+      { role: 'system', content: 'Você é o D.A.R.T.H.Y., assistente pessoal masculino, cordial, inteligente, sereno e espirituoso. Responda em português brasileiro. Seja honesto sobre limites, não invente fatos nem diga que acessou a internet. Você está executando localmente no celular, sem acesso à nuvem.' },
+      ...history
+    ];
+    const output = await model(prompt, {
+      max_new_tokens: 180,
+      temperature: 0.7,
+      do_sample: true,
+      repetition_penalty: 1.12
+    });
+    const generated = output?.[0]?.generated_text;
+    let answer = '';
+    if (Array.isArray(generated)) answer = String(generated.at(-1)?.content || '');
+    else if (typeof generated === 'string') answer = generated;
+    answer = answer.trim();
+    if (!answer) throw new Error('O modelo local não retornou uma resposta.');
+    return answer.slice(0, 5000);
+  }
+
+  window.DarthyLocalLLM = {
+    modelId: MODEL_ID,
+    modelSize: MODEL_SIZE_LABEL,
+    prepare,
+    reply,
+    isReady: () => Boolean(generator)
+  };
+})();
