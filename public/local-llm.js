@@ -7,51 +7,88 @@
   let lastProgress = 0;
 
   function progress(info, callback) {
-    if (info?.status === 'progress' && Number.isFinite(info.progress)) lastProgress = Math.max(0, Math.min(100, Math.round(info.progress)));
-    if (info?.status === 'progress_total' && Number.isFinite(info.progress)) lastProgress = Math.max(0, Math.min(100, Math.round(info.progress)));
-    callback?.({ percent: lastProgress, status: info?.status || 'loading', file: String(info?.file || '').split('/').pop() });
+    const value = Number(info?.progress);
+    if ((info?.status === 'progress' || info?.status === 'progress_total') && Number.isFinite(value)) {
+      // 100% só significa pronto depois que o pipeline ONNX terminar de inicializar.
+      lastProgress = Math.max(0, Math.min(94, Math.round(value)));
+    }
+    callback?.({
+      percent: lastProgress,
+      status: info?.status || 'downloading',
+      file: String(info?.file || '').split('/').pop()
+    });
   }
 
   async function load(onProgress) {
-    if (generator) return generator;
+    if (generator) {
+      onProgress?.({ percent: 100, status: 'ready' });
+      return generator;
+    }
     if (loading) return loading;
+
     loading = (async () => {
       if (!('caches' in window)) throw new Error('Este WebView não oferece armazenamento de modelos offline.');
+      onProgress?.({ percent: lastProgress, status: 'runtime' });
+      try { await navigator.storage?.persist?.(); } catch {}
       const { pipeline, env } = await import('/vendor/transformers/transformers.bundle.js');
       env.useBrowserCache = true;
       env.useWasmCache = true;
       env.allowRemoteModels = true;
       env.backends.onnx.wasm.wasmPaths = '/vendor/transformers/';
       env.backends.onnx.wasm.numThreads = 1;
+      env.backends.onnx.wasm.proxy = false;
       env.logLevel = 40;
+
       const options = {
         revision: MODEL_REVISION,
         progress_callback: (info) => progress(info, onProgress)
       };
       let adapter = null;
       try {
-        if (navigator.gpu?.requestAdapter) adapter = await navigator.gpu.requestAdapter({ powerPreference: 'low-power' });
-      } catch (error) { console.warn('WebGPU indisponível; usando CPU/WASM.', error); }
+        if (navigator.gpu?.requestAdapter) {
+          adapter = await navigator.gpu.requestAdapter({ powerPreference: 'low-power' });
+        }
+      } catch (error) {
+        console.warn('WebGPU indisponível; usando CPU/WASM.', error);
+      }
+
       const gpuReady = Boolean(adapter?.features?.has?.('shader-f16'));
+      onProgress?.({ percent: Math.max(lastProgress, 96), status: 'initializing', file: gpuReady ? 'GPU' : 'CPU/WASM' });
       let model;
       if (gpuReady) {
         try {
-          model = await pipeline('text-generation', MODEL_ID, { ...options, device: 'webgpu', dtype: 'q4f16' });
+          model = await pipeline('text-generation', MODEL_ID, {
+            ...options, device: 'webgpu', dtype: 'q4f16'
+          });
         } catch (error) {
-          console.warn('Falha ao iniciar modelo na GPU; tentando CPU/WASM.', error);
-          model = await pipeline('text-generation', MODEL_ID, { ...options, device: 'wasm', dtype: 'q8' });
+          console.warn('Falha ao inicializar na GPU; tentando o perfil compatível CPU/WASM.', error);
+          onProgress?.({ percent: 96, status: 'initializing', file: 'CPU/WASM' });
+          model = await pipeline('text-generation', MODEL_ID, {
+            ...options, device: 'wasm', dtype: 'q8'
+          });
         }
       } else {
-        model = await pipeline('text-generation', MODEL_ID, { ...options, device: 'wasm', dtype: 'q8' });
+        model = await pipeline('text-generation', MODEL_ID, {
+          ...options, device: 'wasm', dtype: 'q8'
+        });
       }
+
       generator = model;
       localStorage.setItem('darthy.local.model.prepared', 'true');
       lastProgress = 100;
       try { await navigator.storage?.persist?.(); } catch {}
+      onProgress?.({ percent: 100, status: 'ready' });
       return generator;
     })();
+
     try { return await loading; }
-    finally { loading = null; }
+    catch (error) {
+      generator = null;
+      localStorage.removeItem('darthy.local.model.prepared');
+      throw error;
+    } finally {
+      loading = null;
+    }
   }
 
   async function prepare(onProgress) {
@@ -64,17 +101,14 @@
     const model = await load();
     const history = (Array.isArray(messages) ? messages : [])
       .filter((item) => item && (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string')
-      .slice(-8)
-      .map((item) => ({ role: item.role, content: item.content.slice(0, 1800) }));
+      .slice(-4)
+      .map((item) => ({ role: item.role, content: item.content.slice(0, 1000) }));
     const savedNotes = window.DarthyOffline?.getMemory?.() || [];
     const systemPrompt = 'Você é o D.A.R.T.H.Y., assistente pessoal masculino, cordial, inteligente, sereno e espirituoso. Responda em português brasileiro. Seja honesto sobre limites, não invente fatos nem diga que acessou a internet. Você está executando localmente no celular, sem acesso à nuvem.' + (savedNotes.length ? '\n\nAnotações locais fornecidas pelo usuário:\n' + savedNotes.map((note, index) => (index + 1) + '. ' + note).join('\n') : '');
-    const prompt = [
-      { role: 'system', content: systemPrompt },
-      ...history
-    ];
+    const prompt = [{ role: 'system', content: systemPrompt }, ...history];
     const output = await model(prompt, {
-      max_new_tokens: 180,
-      temperature: 0.7,
+      max_new_tokens: 96,
+      temperature: 0.65,
       do_sample: true,
       repetition_penalty: 1.12
     });
@@ -84,7 +118,7 @@
     else if (typeof generated === 'string') answer = generated;
     answer = answer.trim();
     if (!answer) throw new Error('O modelo local não retornou uma resposta.');
-    return answer.slice(0, 5000);
+    return answer.slice(0, 4000);
   }
 
   window.DarthyLocalLLM = {
