@@ -185,6 +185,7 @@
     canvas.height = Math.round(video.videoHeight * scale);
     canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
     const data = canvas.toDataURL('image/jpeg', .88);
+    if (queue.length >= maxFiles) { window.alert('Você pode anexar até ' + maxFiles + ' arquivos por mensagem.'); stopCamera(); dialog.close(); return; }
     queue.push({ name: 'Foto da câmera.jpg', size: Math.round(data.length * .75), mime: 'image/jpeg', kind: 'image', data, preview: data });
     drawPreview();
     stopCamera();
@@ -192,6 +193,8 @@
   };
   dialog.addEventListener('cancel', stopCamera);
   dialog.addEventListener('close', stopCamera);
+
+  window.DarthyAttachments = { hasAttachments: () => queue.length > 0 };
 
   window.fetch = async (input, init = {}) => {
     const url = typeof input === 'string' ? input : input?.url || '';
