@@ -17,18 +17,8 @@ async function checkConnection(force = false) {
   if (state.connectionCheckPromise) return state.connectionCheckPromise;
   state.connectionCheckPromise = (async () => {
     const status = $('#connectionStatus');
-    if (navigator.onLine === false) {
-      state.backendOnline = false;
-      state.ttsConfigured = false;
-      if (status) {
-        status.textContent = 'MODO LOCAL';
-        status.title = 'Sem conexão com a internet. O modelo local será usado automaticamente.';
-        status.parentElement.classList.add('offline');
-      }
-      updateVoiceStatus();
-      state.connectionCheckedAt = Date.now();
-      return false;
-    }
+    // navigator.onLine pode reportar falso em alguns WebViews Android mesmo com Wi-Fi ativo.
+    // A disponibilidade real é decidida pelo teste HTTP ao backend, não por esse indicador.
     if (status) {
       status.textContent = 'CONECTANDO';
       status.title = 'Verificando o servidor online. Em serviços gratuitos, a primeira conexão pode demorar um pouco para acordar o servidor.';
@@ -56,9 +46,7 @@ async function checkConnection(force = false) {
       state.ttsConfigured = false;
       if (status) {
         status.textContent = 'MODO LOCAL';
-        status.title = navigator.onLine === false
-          ? 'O Android informou que não há conexão com a internet. O D.A.R.T.H.Y. usará o modelo local.'
-          : 'O aparelho informa que está conectado à internet, mas o servidor online não respondeu a tempo. Isso não significa necessariamente que o Wi-Fi caiu. O D.A.R.T.H.Y. usará o modelo local por enquanto.';
+        status.title = 'O servidor online não respondeu. O Wi-Fi pode continuar conectado; vou usar o núcleo local e tentar novamente automaticamente.';
         status.parentElement.classList.add('offline');
       }
       return false;
@@ -289,7 +277,6 @@ async function send(retry = false) {
     state.webSearch = false;
     const searchButton = $('#webSearchToggle');
     if (searchButton) { searchButton.classList.remove('active'); searchButton.setAttribute('aria-pressed', 'false'); }
-    if (navigator.onLine === false) throw new Error('O aparelho está sem conexão com a internet. Mudando para a IA local.');
     if (!state.backendOnline) await checkConnection(true);
     if (!state.backendOnline) throw new Error('Servidor online indisponível. Mudando para a IA local.');
     const chatController = new AbortController();
