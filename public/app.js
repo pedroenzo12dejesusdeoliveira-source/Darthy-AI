@@ -234,7 +234,11 @@ async function send(retry = false) {
     chat.messages.push({ role: 'assistant', content: String(data.message || ''), sources });
     if ($('#voiceEnabled')?.checked) speak(String(data.message || ''));
   } catch (error) {
-    const localReply = window.DarthyOffline?.reply(history, { hasAttachments: Boolean(window.DarthyAttachments?.hasAttachments?.()) });
+    let localReply = '';
+    if (window.DarthyLocalLLM?.isPrepared?.()) {
+      try { localReply = await window.DarthyLocalLLM.reply(history); } catch { /* Usa o núcleo local leve como fallback. */ }
+    }
+    if (!localReply) localReply = window.DarthyOffline?.reply(history, { hasAttachments: Boolean(window.DarthyAttachments?.hasAttachments?.()) }) || '';
     if (localReply) chat.messages.push({ role: 'assistant', content: localReply, mode: 'offline' });
     else chat.messages.push({ role: 'notice', content: error.message || 'O núcleo online está indisponível. Sua mensagem continua salva.' });
   } finally {
@@ -329,6 +333,40 @@ $('#voiceSelect').onchange = (event) => localStorage.setItem('darthy.voice.name'
 $('#voiceSpeed').value = localStorage.getItem('darthy.voice.speed') || '0.92';
 $('#voiceSpeed').oninput = (event) => localStorage.setItem('darthy.voice.speed', event.target.value);
 $('#testVoice').onclick = () => speak('Boa noite. Sistemas operacionais. Estou à sua disposição. Como posso ajudar?');
+
+$('#offlineAiButton').onclick = () => {
+  const panel = $('#offlineAiPanel');
+  panel.hidden = !panel.hidden;
+};
+$('#prepareOfflineAI').onclick = async () => {
+  if (!window.DarthyLocalLLM) { toast('O módulo de IA local não foi carregado.'); return; }
+  if (!navigator.onLine) { toast('Conecte-se à internet para baixar o modelo pela primeira vez.'); return; }
+  if (!confirm('Baixar o modelo local de IA? O download tem aproximadamente 483 MB e usa espaço do armazenamento do aparelho. Ele só será iniciado com sua confirmação.')) return;
+  const button = $('#prepareOfflineAI');
+  const progress = $('#offlineAiProgress');
+  const status = $('#offlineAiStatus');
+  button.disabled = true;
+  status.textContent = 'Preparando o motor local e baixando os arquivos do modelo…';
+  try {
+    await window.DarthyLocalLLM.prepare((info) => {
+      progress.value = info.percent || 0;
+      status.textContent = (info.file ? info.file + ' · ' : '') + (info.percent || 0) + '%';
+    });
+    progress.value = 100;
+    status.textContent = 'Modelo instalado e armazenado neste aparelho. A primeira resposta offline pode demorar um pouco.';
+    button.textContent = 'Modelo offline preparado';
+    toast('IA local preparada neste aparelho.');
+  } catch (error) {
+    status.textContent = String(error.message || 'Não foi possível preparar o modelo local.');
+    toast('Não consegui preparar a IA offline. O núcleo local leve continua disponível.');
+  } finally {
+    button.disabled = false;
+  }
+};
+if (window.DarthyLocalLLM?.isPrepared?.()) {
+  $('#offlineAiStatus').textContent = 'Modelo baixado anteriormente. Vou tentar carregá-lo quando o modo offline for necessário.';
+  $('#prepareOfflineAI').textContent = 'Recarregar modelo offline';
+}
 
 function resize() {
   const textarea = $('#messageInput'); textarea.style.height = 'auto';
