@@ -124,3 +124,7 @@ dialog input{width:100%;padding:13px;border-radius:10px;border:1px solid #34516b
 .offline-ai-panel button:disabled{opacity:.5}
 .offline-ai-panel progress{width:100%;height:8px;accent-color:#62dff2}
 @media(max-width:760px){.offline-ai-panel{right:8px;top:60px}}
+
+
+/* Pequeno afastamento visual para telas compactas, sem reduzir a legibilidade. */
+@media(max-width:760px){body{zoom:.97}}
