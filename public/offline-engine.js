@@ -76,7 +76,7 @@
       const items = getMemory();
       return items.length ? 'Estas são as informações guardadas localmente:\n' + items.map((item, index) => (index + 1) + '. ' + item).join('\n') : 'Ainda não há informações guardadas na memória local. Você pode dizer: “Lembre-se que ...”.';
     }
-    const forget = text.match(/^(?:esqueca|apague da memoria|remova da memoria)\s+(.{2,200})$/i);
+    const forget = value.match(/^(?:esqueca|apague da memoria|remova da memoria)\s+(.{2,200})$/i);
     if (forget) {
       const needle = normalize(forget[1]);
       const items = getMemory().filter((item) => !normalize(item).includes(needle));
