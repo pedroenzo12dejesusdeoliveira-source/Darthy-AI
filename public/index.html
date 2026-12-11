@@ -29,15 +29,19 @@
       <section class="voice-panel" id="voicePanel" hidden aria-label="Configurações de voz">
         <strong>Voz do D.A.R.T.H.Y.</strong>
         <label class="voice-toggle"><input id="voiceEnabled" type="checkbox"> Ler respostas automaticamente</label>
-        <label>Voz principal: <strong>Voz do D.A.R.T.H.Y. · neural ElevenLabs (online)</strong></label>
-        <label>Alternativa gratuita/offline: <strong>voz instalada no Android</strong></label>
-        <label for="voiceSelect">Selecionar voz alternativa do Android</label>
+        <p>Vozes do mecanismo Google no Android. Idioma fixo: Português (Brasil).</p>
+        <label for="voiceGender">Perfil de voz</label>
+        <select id="voiceGender">
+          <option value="male">Masculina</option>
+          <option value="female">Feminina</option>
+        </select>
+        <label for="voiceSelect">Voz instalada no Google</label>
         <select id="voiceSelect"></select>
         <label for="voiceSpeed">Velocidade <span id="voiceSpeedValue"></span></label>
-        <input id="voiceSpeed" type="range" min="0.75" max="1.15" step="0.05" value="0.92">
+        <input id="voiceSpeed" type="range" min="0.80" max="1.10" step="0.05" value="0.96">
         <button id="testVoice" type="button">▶ Testar voz</button>
-        <button id="installVoice" type="button">Configurar voz do Android</button>
-        <small id="voiceStatus">Verificando disponibilidade da voz personalizada e da voz do Android…</small>
+        <button id="installVoice" type="button">Instalar/configurar vozes</button>
+        <small id="voiceStatus">Procurando vozes em Português (Brasil)…</small>
       </section>
     </header>
     <aside class="sidebar" id="sidebar">
