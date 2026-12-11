@@ -261,3 +261,20 @@ test('assistant prompt gives concise practical guidance and avoids contradictory
     assert.deepEqual(requestBody.chat_template_kwargs, { enable_thinking: false, clear_thinking: true });
   } finally { restore(); }
 });
+
+test('assistant asks exactly one question when requested and preserves online-meeting connectivity', async () => {
+  const restore = setup();
+  try {
+    let requestBody;
+    globalThis.fetch = async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return new Response(JSON.stringify({ success: true, result: { response: 'Mantenha a conexão.' } }), { status: 200 });
+    };
+    await answerChat([{ role: 'user', content: 'Tenho uma reunião online e 2% de bateria.' }]);
+    const prompt = requestBody.messages[0].content;
+    assert.match(prompt, /mantenha a conexão Wi-Fi ou móvel ativa/);
+    assert.match(prompt, /não recomende desligar a internet/);
+    assert.match(prompt, /faça exatamente uma/);
+    assert.equal(requestBody.temperature, 0.45);
+  } finally { restore(); }
+});
