@@ -10,7 +10,7 @@
     "start": "node server.mjs",
     "dev": "npx netlify-cli dev",
     "test": "node --test",
-    "prestart": "node scripts/copy-transformers-runtime.mjs"
+    "postinstall": "node scripts/copy-transformers-runtime.mjs"
   },
   "dependencies": {
     "mammoth": "1.13.1",
