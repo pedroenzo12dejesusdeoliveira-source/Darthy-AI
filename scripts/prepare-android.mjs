@@ -29,11 +29,24 @@ await writeFile(manifestPath, manifest);
 
 const variablesPath = "android/variables.gradle";
 let variables = await readFile(variablesPath, "utf8");
-variables = variables.replace("compileSdkVersion = 36", "compileSdkVersion = 37");
+variables = variables.replace("compileSdkVersion = 37", "compileSdkVersion = 36");
 variables = variables.replace("targetSdkVersion = 37", "targetSdkVersion = 36");
-if (!variables.includes("compileSdkVersion = 37") || !variables.includes("targetSdkVersion = 36")) {
-  throw new Error("Não foi possível ajustar compileSdk e targetSdk API 36.");
+if (!variables.includes("compileSdkVersion = 36") || !variables.includes("targetSdkVersion = 36")) {
+  throw new Error("Não foi possível ajustar compileSdk e targetSdk para API 36.");
 }
 await writeFile(variablesPath, variables);
 
-console.log("Permissões Android e compileSdk API 36 e androidx.core 1.17.0 configurados.");
+const appGradlePath = "android/app/build.gradle";
+let appGradle = await readFile(appGradlePath, "utf8");
+const compatibilityRule = `
+// Keep AndroidX Core compatible with compileSdk 36.
+configurations.configureEach {
+    resolutionStrategy.force 'androidx.core:core:1.17.0', 'androidx.core:core-ktx:1.17.0'
+}
+`;
+if (!appGradle.includes("androidx.core:core:1.17.0")) {
+  appGradle += compatibilityRule;
+  await writeFile(appGradlePath, appGradle);
+}
+
+console.log("Permissões Android e compileSdk API 36 / AndroidX Core 1.17.0 configurados.");
