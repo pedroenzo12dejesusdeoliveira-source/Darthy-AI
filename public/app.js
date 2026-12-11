@@ -214,8 +214,9 @@ async function send(retry = false) {
   save(); render();
   const typing = document.createElement('div'); typing.className = 'typing'; typing.textContent = 'D.A.R.T.H.Y. está pensando…'; $('#messages').append(typing);
   state.sending = true; $('#sendBtn').disabled = true;
+  let history = [];
   try {
-    const history = chat.messages.filter((message) => message.role === 'user' || message.role === 'assistant')
+    history = chat.messages.filter((message) => message.role === 'user' || message.role === 'assistant')
       .map((message) => ({ role: message.role, content: message.content }));
     const requestedSearch = state.webSearch;
     state.webSearch = false;
