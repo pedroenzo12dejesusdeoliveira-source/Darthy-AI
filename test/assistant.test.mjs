@@ -257,7 +257,7 @@ test('assistant prompt gives concise practical guidance and avoids contradictory
     const prompt = requestBody.messages[0].content;
     assert.match(prompt, /evite menus, listas de opções e questionários/);
     assert.match(prompt, /nunca recomende trocar ou desligar a conexão/);
-    assert.match(prompt, /mantenha o Wi-Fi ligado/);
+    assert.match(prompt, /manter o Wi-Fi ligado/);
     assert.deepEqual(requestBody.chat_template_kwargs, { enable_thinking: false, clear_thinking: true });
   } finally { restore(); }
 });
@@ -272,7 +272,7 @@ test('assistant asks exactly one question when requested and preserves online-me
     };
     await answerChat([{ role: 'user', content: 'Tenho uma reunião online e 2% de bateria.' }]);
     const prompt = requestBody.messages[0].content;
-    assert.match(prompt, /mantenha o Wi-Fi ligado/);
+    assert.match(prompt, /manter o Wi-Fi ligado/);
     assert.match(prompt, /NÃO diga que Wi-Fi é vilão/);
     assert.match(prompt, /faça exatamente uma/);
     assert.equal(requestBody.temperature, 0.2);
