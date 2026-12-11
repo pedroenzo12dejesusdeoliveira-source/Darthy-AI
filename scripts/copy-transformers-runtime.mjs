@@ -21,7 +21,7 @@ await build({
 
 const ortDist = path.resolve('node_modules/onnxruntime-web/dist');
 const entries = await readdir(ortDist, { withFileTypes: true });
-const runtimeFiles = entries.filter((entry) => entry.isFile() && /\\.(?:wasm|mjs)$/.test(entry.name));
+const runtimeFiles = entries.filter((entry) => entry.isFile() && /\.(?:wasm|mjs)$/.test(entry.name));
 for (const entry of runtimeFiles) {
   await copyFile(path.join(ortDist, entry.name), path.join(destination, entry.name));
 }
