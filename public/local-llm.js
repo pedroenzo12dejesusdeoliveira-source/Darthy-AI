@@ -41,7 +41,13 @@
 
       const options = {
         revision: MODEL_REVISION,
-        progress_callback: (info) => progress(info, onProgress)
+        progress_callback: (info) => progress(info, onProgress),
+        session_options: {
+          executionMode: 'sequential',
+          enableCpuMemArena: false,
+          enableMemPattern: false,
+          graphOptimizationLevel: 'basic'
+        }
       };
       let adapter = null;
       try {
