@@ -29,11 +29,11 @@ await writeFile(manifestPath, manifest);
 
 const variablesPath = "android/variables.gradle";
 let variables = await readFile(variablesPath, "utf8");
-variables = variables.replace("compileSdkVersion = 37", "compileSdkVersion = 37");
+variables = variables.replace("compileSdkVersion = 36", "compileSdkVersion = 37");
 variables = variables.replace("targetSdkVersion = 37", "targetSdkVersion = 36");
 if (!variables.includes("compileSdkVersion = 37") || !variables.includes("targetSdkVersion = 36")) {
-  throw new Error("Não foi possível ajustar compileSdk 37 e targetSdk 36.");
+  throw new Error("Não foi possível ajustar compileSdk e targetSdk API 36.");
 }
 await writeFile(variablesPath, variables);
 
-console.log("Permissões Android e compileSdk API 37 configurados.");
+console.log("Permissões Android e compileSdk API 36 e androidx.core 1.17.0 configurados.");
