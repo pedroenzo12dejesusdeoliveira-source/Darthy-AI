@@ -272,7 +272,7 @@ test('assistant asks exactly one question when requested and preserves online-me
     };
     await answerChat([{ role: 'user', content: 'Tenho uma reunião online e 2% de bateria.' }]);
     const prompt = requestBody.messages[0].content;
-    assert.match(prompt, /mantenha ativa a conexão que está sendo usada pela chamada/);
+    assert.match(prompt, /mantenha o Wi-Fi ligado/);
     assert.match(prompt, /NÃO diga que Wi-Fi é vilão/);
     assert.match(prompt, /faça exatamente uma/);
     assert.equal(requestBody.temperature, 0.2);
