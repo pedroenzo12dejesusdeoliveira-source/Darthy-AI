@@ -255,7 +255,7 @@ test('assistant prompt gives concise practical guidance and avoids contradictory
     };
     await answerChat([{ role: 'user', content: 'Meu celular está com 2% e tenho uma reunião.' }]);
     const prompt = requestBody.messages[0].content;
-    assert.match(prompt, /evite menus, listas de opções e questionários/);
+    assert.match(prompt, /Evite menus, listas de opções e questionários/);
     assert.match(prompt, /nunca recomende trocar ou desligar a conexão/);
     assert.match(prompt, /manter o Wi-Fi ligado/);
     assert.deepEqual(requestBody.chat_template_kwargs, { enable_thinking: false, clear_thinking: true });
