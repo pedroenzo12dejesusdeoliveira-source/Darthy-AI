@@ -9,9 +9,7 @@ const apiUrl = (path) => API_BASE + path;
 function updateVoiceStatus() {
   const label = $('#voiceStatus');
   if (!label) return;
-  label.textContent = state.backendOnline && state.ttsConfigured
-    ? 'Voz personalizada do D.A.R.T.H.Y. disponível online. Sem conexão, uso a voz do Android.'
-    : 'Voz personalizada online ainda não configurada. A voz instalada no Android funciona como alternativa.';
+  label.textContent = 'Voz do Google no Android · Português (Brasil). A naturalidade depende da voz de alta qualidade instalada no aparelho.';
 }
 
 async function checkConnection(force = false) {
@@ -350,106 +348,111 @@ function speechText(value) {
     .trim();
 }
 
+function voiceGender(voice) {
+  const id = String(voice?.voiceURI || '') + ' ' + String(voice?.name || '');
+  if (/female|femin|woman|\bmulher\b/i.test(id)) return 'female';
+  if (/male|masc|man|\bhomem\b/i.test(id)) return 'male';
+  return 'unknown';
+}
+
 async function speak(text) {
   if (!text) return;
   const content = speechText(text).slice(0, 4000);
   if (state.currentAudio) { state.currentAudio.pause(); state.currentAudio = null; }
   const nativeTTS = window.Capacitor?.Plugins?.TextToSpeech;
-  const speed = Number($('#voiceSpeed')?.value || 0.92);
-
-  // A voz ElevenLabs só é chamada quando o servidor confirma que a chave está configurada.
-  if (navigator.onLine !== false) {
-    if (Date.now() - state.connectionCheckedAt > 12000) await checkConnection(true);
-    if (state.ttsConfigured) {
-      try {
-        const voiceController = new AbortController();
-        const voiceTimeout = setTimeout(() => voiceController.abort(), 20000);
-        let response;
-        try {
-          response = await fetch(apiUrl('/api/tts'), {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: content, speed }), signal: voiceController.signal
-          });
-        } finally { clearTimeout(voiceTimeout); }
-        if (!response.ok) throw new Error('Voz neural indisponível (' + response.status + ').');
-        const blob = await response.blob();
-        const audioUrl = URL.createObjectURL(blob);
-        const audio = new Audio(audioUrl);
-        audio.playbackRate = speed;
-        state.currentAudio = audio;
-        audio.onended = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; };
-        audio.onerror = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; };
-        await audio.play();
-        return;
-      } catch (error) { console.warn('Darthy neural voice unavailable; using device voice.', error); }
-    }
-  }
+  const speed = Number($('#voiceSpeed')?.value || 0.96);
+  const gender = $('#voiceGender')?.value || 'male';
 
   if (nativeTTS?.speak) {
     try {
-      const selected = $('#voiceSelect')?.value ?? '';
-      const options = { text: content, lang: 'pt-BR', rate: speed, pitch: 0.92, volume: 1, queueStrategy: 0 };
-      if (selected !== '' && Number.isInteger(Number(selected))) options.voice = Number(selected);
+      const available = state.voices || [];
+      const preferred = available.find((item) => voiceGender(item.voice) === gender);
+      const selected = preferred || available.find((item) => String(item.index) === $('#voiceSelect')?.value);
+      const options = {
+        text: content, lang: 'pt-BR', rate: speed,
+        pitch: selected ? 1 : (gender === 'female' ? 1.06 : 0.94),
+        volume: 1, queueStrategy: 0
+      };
+      if (selected) options.voice = selected.index;
       await nativeTTS.speak(options);
       return;
     } catch (error) {
-      console.warn('Native Android TTS failed; trying browser fallback.', error);
-      toast('A voz do Android não iniciou. Confira se há um mecanismo de síntese de fala instalado.');
+      console.warn('Google/Android TTS failed; trying browser fallback.', error);
+      toast('A voz do Android não iniciou. Confira se o mecanismo Google e os dados de Português (Brasil) estão instalados.');
     }
   }
   if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
     try {
       window.speechSynthesis.cancel();
+      const choices = window.speechSynthesis.getVoices().filter((voice) => /^pt[-_]br$/i.test(voice.lang));
+      const preferred = choices.find((voice) => voiceGender({ name: voice.name, voiceURI: voice.voiceURI }) === gender);
+      const selectedName = $('#voiceSelect')?.value;
+      const voice = preferred || choices.find((item) => item.name === selectedName) || choices[0];
+      if (!voice) throw new Error('Nenhuma voz pt-BR está instalada.');
       const utterance = new SpeechSynthesisUtterance(content);
-      utterance.lang = 'pt-BR'; utterance.rate = speed; utterance.pitch = 0.92;
-      const selected = $('#voiceSelect')?.value;
-      const voice = state.voices.find((item) => item.name === selected);
-      if (voice) utterance.voice = voice;
+      utterance.lang = 'pt-BR';
+      utterance.rate = speed;
+      utterance.pitch = preferred ? 1 : (gender === 'female' ? 1.06 : 0.94);
+      utterance.voice = voice;
       window.speechSynthesis.speak(utterance);
       return;
     } catch (error) { console.warn('Browser TTS failed.', error); }
   }
-  toast('Nenhuma voz está disponível. Toque em “Configurar voz do Android” para instalar uma voz em português.');
+  toast('Não encontrei uma voz em Português (Brasil). Instale os dados de voz do Google nas configurações do Android.');
 }
+
 async function loadVoices() {
   const select = $('#voiceSelect');
   if (!select) return;
   const previous = localStorage.getItem('darthy.voice.name') || select.value;
   const nativeTTS = window.Capacitor?.Plugins?.TextToSpeech;
+  select.replaceChildren();
+
   if (nativeTTS?.getSupportedVoices) {
     try {
       const result = await nativeTTS.getSupportedVoices();
       const voices = Array.isArray(result?.voices) ? result.voices : [];
-      if (voices.length) {
-        state.voices = voices;
-        const portuguese = voices.map((voice, index) => ({ voice, index })).filter(({voice}) => String(voice.lang || '').toLowerCase().startsWith('pt'));
-        const choices = portuguese.length ? portuguese : voices.map((voice, index) => ({voice,index}));
-        select.replaceChildren();
-        for (const {voice,index} of choices) {
-          const option = document.createElement('option');
-          option.value = String(index);
-          option.textContent = (voice.name || voice.voiceURI || 'Voz do Android') + ' · ' + (voice.lang || 'idioma não informado') + (voice.localService ? ' · offline' : ' · online');
-          select.append(option);
-        }
-        const saved = choices.find(({voice,index}) => String(index) === previous || voice.voiceURI === previous);
-        if (saved) select.value = String(saved.index);
-        return;
+      const choices = voices
+        .map((voice, index) => ({ voice, index }))
+        .filter(({ voice }) => /^pt[-_]br$/i.test(String(voice.lang || '')));
+      state.voices = choices;
+      for (const { voice, index } of choices) {
+        const gender = voiceGender(voice);
+        const genderLabel = gender === 'female' ? ' · feminina' : gender === 'male' ? ' · masculina' : '';
+        const id = String(voice.voiceURI || voice.name || ('voz-' + index));
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = (genderLabel ? (gender === 'female' ? 'Feminina' : 'Masculina') : 'Voz Google') +
+          ' · ' + (voice.localService ? 'offline' : 'online') + ' · ' + id.slice(0, 44);
+        select.append(option);
       }
-    } catch (error) { console.warn('Could not enumerate Android TTS voices.', error); }
-  }
-  if ('speechSynthesis' in window) {
-    state.voices = window.speechSynthesis.getVoices();
-    const choices = state.voices.filter((voice) => voice.lang.toLowerCase().startsWith('pt'));
-    const available = choices.length ? choices : state.voices;
-    select.replaceChildren();
-    for (const voice of available) {
-      const option = document.createElement('option'); option.value = voice.name;
-      option.textContent = voice.name + ' · ' + voice.lang; select.append(option);
+      if (choices.some(({ index }) => String(index) === previous)) select.value = previous;
+    } catch (error) {
+      console.warn('Could not enumerate pt-BR Android TTS voices.', error);
+      state.voices = [];
     }
-    if (available.some((voice) => voice.name === previous)) select.value = previous;
+  } else if ('speechSynthesis' in window) {
+    const choices = window.speechSynthesis.getVoices().filter((voice) => /^pt[-_]br$/i.test(voice.lang));
+    state.voices = choices.map((voice, index) => ({ voice, index: voice.name }));
+    for (const voice of choices) {
+      const option = document.createElement('option');
+      option.value = voice.name;
+      option.textContent = voice.name;
+      select.append(option);
+    }
+    if (choices.some((voice) => voice.name === previous)) select.value = previous;
   }
+
   if (!select.options.length) {
-    const option = document.createElement('option'); option.value = ''; option.textContent = 'Nenhuma voz instalada no Android'; select.append(option);
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = 'Nenhuma voz pt-BR instalada';
+    select.append(option);
+  }
+  const genderSelect = $('#voiceGender');
+  if (genderSelect) {
+    genderSelect.value = localStorage.getItem('darthy.voice.gender') || 'male';
+    genderSelect.onchange = () => localStorage.setItem('darthy.voice.gender', genderSelect.value);
   }
 }
 void loadVoices();
@@ -482,6 +485,7 @@ if (voiceEnabled) {
   voiceEnabled.addEventListener('change', () => localStorage.setItem('darthy.voice.enabled', String(voiceEnabled.checked)));
 }
 $('#voiceSelect')?.addEventListener('change', () => localStorage.setItem('darthy.voice.name', $('#voiceSelect').value));
+$('#voiceGender')?.addEventListener('change', () => localStorage.setItem('darthy.voice.gender', $('#voiceGender').value));
 $('#testVoice').onclick = async () => {
   await loadVoices();
   await speak('Olá. Eu sou o D.A.R.T.H.Y. Minha voz está funcionando. Como posso ajudar?');
