@@ -51,8 +51,10 @@
       .filter((item) => item && (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string')
       .slice(-8)
       .map((item) => ({ role: item.role, content: item.content.slice(0, 1800) }));
+    const savedNotes = window.DarthyOffline?.getMemory?.() || [];
+    const systemPrompt = 'Você é o D.A.R.T.H.Y., assistente pessoal masculino, cordial, inteligente, sereno e espirituoso. Responda em português brasileiro. Seja honesto sobre limites, não invente fatos nem diga que acessou a internet. Você está executando localmente no celular, sem acesso à nuvem.' + (savedNotes.length ? '\\n\\nAnotações locais fornecidas pelo usuário:\\n' + savedNotes.map((note, index) => (index + 1) + '. ' + note).join('\\n') : '');
     const prompt = [
-      { role: 'system', content: 'Você é o D.A.R.T.H.Y., assistente pessoal masculino, cordial, inteligente, sereno e espirituoso. Responda em português brasileiro. Seja honesto sobre limites, não invente fatos nem diga que acessou a internet. Você está executando localmente no celular, sem acesso à nuvem.' },
+      { role: 'system', content: systemPrompt },
       ...history
     ];
     const output = await model(prompt, {
