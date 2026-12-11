@@ -198,7 +198,10 @@
   dialog.addEventListener('cancel', stopCamera);
   dialog.addEventListener('close', stopCamera);
 
-  window.DarthyAttachments = { hasAttachments: () => queue.length > 0 };
+  window.DarthyAttachments = {
+    hasAttachments: () => queue.length > 0,
+    getSummaries: () => queue.map((item) => ({ name: item.name, kind: item.kind, size: item.size }))
+  };
 
   window.fetch = async (input, init = {}) => {
     const url = typeof input === 'string' ? input : input?.url || '';
