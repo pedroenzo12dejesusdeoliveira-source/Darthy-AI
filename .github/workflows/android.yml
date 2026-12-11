@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [main, feature/android-native-foundation, feature/multimodal-attachments-camera]
+    branches: [main, feature/android-native-foundation, feature/multimodal-attachments-camera, fix/a06-offline-voice-hybrid-ui]
   pull_request:
     branches: [main]
   workflow_dispatch:
