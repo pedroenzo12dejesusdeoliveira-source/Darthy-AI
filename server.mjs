@@ -57,6 +57,46 @@ async function handleChat(request, response) {
   }
 }
 
+async function handleSpeech(request, response) {
+  try {
+    const body = await readJsonBody(request);
+    const text = typeof body.text === 'string' ? body.text.trim() : '';
+    if (!text || text.length > 4000) return json(response, 400, { ok: false, error: 'O texto para leitura deve ter entre 1 e 4.000 caracteres.' });
+    const apiKey = process.env.ELEVENLABS_API_KEY;
+    if (!apiKey) return json(response, 503, { ok: false, error: 'A voz personalizada ainda não foi configurada no servidor.' });
+    const voiceId = process.env.ELEVENLABS_VOICE_ID || 'cCYjmrGZaI86GUJ7F2Nn';
+    const modelId = process.env.ELEVENLABS_MODEL_ID || 'eleven_v4';
+    const speed = Number.isFinite(Number(body.speed)) ? Math.min(1.2, Math.max(0.7, Number(body.speed))) : 0.92;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 45000);
+    try {
+      const upstream = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(voiceId) + '?output_format=mp3_22050_32', {
+        method: 'POST',
+        headers: { 'xi-api-key': apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, model_id: modelId, language_code: 'pt', voice_settings: { speed }, apply_text_normalization: 'auto' }),
+        signal: controller.signal
+      });
+      if (!upstream.ok) {
+        const status = upstream.status === 429 ? 429 : upstream.status === 401 || upstream.status === 403 ? 503 : 502;
+        return json(response, status, { ok: false, error: upstream.status === 429
+          ? 'O limite de geração de voz foi atingido. Tente novamente mais tarde.'
+          : upstream.status === 401 || upstream.status === 403
+            ? 'A ElevenLabs recusou a chave de API ou não autorizou esta voz.'
+            : 'A ElevenLabs não conseguiu gerar o áudio agora.' });
+      }
+      const audio = Buffer.from(await upstream.arrayBuffer());
+      if (!audio.length || audio.length > 8 * 1024 * 1024) return json(response, 502, { ok: false, error: 'O serviço de voz retornou um áudio inválido.' });
+      response.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Length': audio.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      response.end(audio);
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch (error) {
+    const status = error.name === 'AbortError' ? 504 : error.statusCode || 502;
+    return json(response, status, { ok: false, error: status === 504 ? 'A geração da voz demorou demais. Tente novamente.' : 'Não consegui gerar a voz personalizada.' });
+  }
+}
+
 const server = http.createServer(async (request, response) => {
   let requestPath;
   try { requestPath = decodeURIComponent((request.url || '/').split('?')[0]); }
@@ -65,7 +105,13 @@ const server = http.createServer(async (request, response) => {
   if (requestPath === '/api/health' || requestPath === '/.netlify/functions/health') {
     if (request.method !== 'GET') return json(response, 405, { ok: false, error: 'Método não permitido.' });
     const configured = Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
-    return json(response, 200, { ok: true, service: 'darthy', provider: 'cloudflare-workers-ai', aiConfigured: configured, model: process.env.CLOUDFLARE_AI_MODEL || '@cf/zai-org/glm-4.7-flash' });
+    return json(response, 200, { ok: true, service: 'darthy', provider: 'cloudflare-workers-ai', aiConfigured: configured, ttsConfigured: Boolean(process.env.ELEVENLABS_API_KEY), webSearchConfigured: Boolean(process.env.TAVILY_API_KEY), model: process.env.CLOUDFLARE_AI_MODEL || '@cf/zai-org/glm-4.7-flash' });
+  }
+  if (requestPath === '/api/tts') {
+    if (request.method !== 'POST') return json(response, 405, { ok: false, error: 'Método não permitido.' });
+    const ip = request.socket.remoteAddress || 'unknown';
+    if (rateLimited(ip)) return json(response, 429, { ok: false, error: 'Muitas solicitações em pouco tempo. Aguarde um minuto.' });
+    return handleSpeech(request, response);
   }
   if (requestPath === '/api/chat' || requestPath === '/.netlify/functions/chat') {
     if (request.method !== 'POST') return json(response, 405, { ok: false, error: 'Método não permitido.' });
