@@ -72,3 +72,55 @@ dialog input{width:100%;padding:13px;border-radius:10px;border:1px solid #34516b
 .weather-divider{height:1px;background:#29415b;margin:12px 0}
 .weather-panel button{margin-top:10px;padding:7px 12px;border:1px solid #3d647e;border-radius:8px;background:#142b42;color:#c8f8ff;cursor:pointer}
 @media(max-width:760px){.weather-panel{right:8px;top:60px}}
+
+
+/* Multimodal composer and live camera */
+.multimodal-btn{flex:0 0 38px;font-size:18px}
+.attachment-preview{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 2px;max-width:100%}
+.attachment-preview[hidden]{display:none}
+.attachment-chip{display:flex;align-items:center;gap:7px;min-width:0;max-width:210px;padding:6px 8px;background:#102238;border:1px solid #31506d;border-radius:12px;color:#d8edff}
+.attachment-chip img{width:38px;height:38px;object-fit:cover;border-radius:7px}
+.attachment-glyph{width:38px;height:38px;display:grid;place-items:center;background:#1a3550;border-radius:7px;color:#9be9f3}
+.attachment-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;max-width:120px}
+.attachment-chip button{border:0;background:transparent;color:#ffb8c2;font-size:20px;cursor:pointer}
+.camera-dialog{width:min(94vw,620px);padding:14px;border:1px solid #31516d;border-radius:20px;background:#0c1929;color:#eaf5ff;box-shadow:0 24px 80px #000c}
+.camera-dialog::backdrop{background:#020711d9;backdrop-filter:blur(5px)}
+.camera-head,.camera-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.camera-head strong{color:#a9edf5}
+.camera-dialog video{display:block;width:100%;max-height:65vh;aspect-ratio:4/3;object-fit:cover;background:#02060c;border-radius:14px}
+.camera-controls{justify-content:center;flex-wrap:wrap;margin:12px 0 4px}
+.camera-controls button,.camera-close{padding:10px 14px;border:1px solid #355c7a;border-radius:11px;background:#142c43;color:#e8f8ff;cursor:pointer}
+.camera-controls .camera-capture{background:#8de5ed;color:#071521;border-color:#8de5ed;font-weight:700}
+.camera-status{font-size:11px;color:#8fa9c1;text-align:center;margin:8px 0 2px}
+@media(max-width:520px){.hint{display:none}.attachment-chip{max-width:170px}.attachment-meta{max-width:85px}.camera-controls button{font-size:12px}}
+
+
+.sent-attachments{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:6px 0 2px}
+.sent-attachment{display:inline-flex;align-items:center;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 9px;border:1px solid #365570;border-radius:10px;background:#10263a;color:#d8edf8;font-size:11px}
+
+/* Connectivity and explicit web-search states */
+.status.offline i {
+  background: #ef4444;
+  box-shadow: 0 0 12px rgba(239, 68, 68, .55);
+}
+.status.offline span {
+  color: #ef4444;
+}
+#webSearchToggle.active {
+  color: #7dd3fc;
+  border-color: rgba(125, 211, 252, .65);
+  background: rgba(14, 116, 144, .22);
+}
+
+.mode-tag{display:block;width:max-content;margin:6px 0 0 42px;padding:3px 8px;border:1px solid #45617a;border-radius:20px;color:#a8c5d9;font-size:9px;letter-spacing:.8px;background:#101d2b}
+.status.offline i{background:#e7b45b;box-shadow:0 0 10px #e7b45b}.status.offline span{color:#e7c27f}
+
+.offline-ai-btn{background:transparent;border:1px solid #29435e;color:#9feeff;border-radius:10px;width:36px;height:36px;font-size:18px;cursor:pointer}
+.offline-ai-panel{position:absolute;right:108px;top:60px;width:min(340px,calc(100vw - 28px));padding:16px;display:grid;gap:10px;background:#101d30;border:1px solid #34516b;border-radius:14px;box-shadow:0 16px 45px #000b;z-index:13;color:#dcecff}
+.offline-ai-panel[hidden]{display:none}
+.offline-ai-panel strong{color:#9feeff}
+.offline-ai-panel p,.offline-ai-panel small{font-size:11px;color:#a9bfd4;line-height:1.45;margin:0}
+.offline-ai-panel button{padding:10px;border:1px solid #3d647e;border-radius:9px;background:#142b42;color:#c8f8ff;cursor:pointer}
+.offline-ai-panel button:disabled{opacity:.5}
+.offline-ai-panel progress{width:100%;height:8px;accent-color:#62dff2}
+@media(max-width:760px){.offline-ai-panel{right:8px;top:60px}}

@@ -32,3 +32,9 @@ jobs:
           node --check netlify/functions/chat.mjs
           node --check netlify/functions/health.mjs
           node --check public/app.js
+          node --check public/offline-engine.js
+          node --check public/local-llm.js
+          node --check public/sw.js
+          node --check public/multimodal.js
+          node --check scripts/prepare-android.mjs
+          node --check scripts/copy-transformers-runtime.mjs

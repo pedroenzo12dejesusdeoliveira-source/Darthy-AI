@@ -1,6 +1,33 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, voices: [], weatherSummary: '', recognition: null };
+const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, voices: [], weatherSummary: '', recognition: null, webSearch: false, currentAudio: null, ttsNoticeShown: false };
 const STORE = 'darthy.simple.v1';
+const IS_NATIVE_APP = Boolean(window.Capacitor?.isNativePlatform?.() || location.hostname === 'localhost');
+const API_BASE = IS_NATIVE_APP ? (document.querySelector('meta[name="darthy-api-base"]')?.content || '') : '';
+const apiUrl = (path) => API_BASE + path;
+
+
+async function checkConnection() {
+  const status = $('#connectionStatus');
+  if (!status) return;
+  try {
+    if (navigator.onLine === false) throw new Error('offline');
+    const response = await fetch(apiUrl('/api/health'), { cache: 'no-store' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.ok !== true || data.aiConfigured === false) throw new Error('offline');
+    status.textContent = 'ONLINE';
+    status.title = 'Servidor do D.A.R.T.H.Y. acessível pela internet.';
+    status.parentElement.classList.remove('offline');
+  } catch {
+    status.textContent = 'MODO LOCAL';
+    status.title = 'O núcleo online está indisponível. O D.A.R.T.H.Y. continua disponível com funções locais.';
+    status.parentElement.classList.add('offline');
+  }
+}
+window.addEventListener('online', checkConnection);
+window.addEventListener('offline', () => {
+  const status = $('#connectionStatus');
+  if (status) { status.textContent = 'MODO LOCAL'; status.title = 'O Android informou que não há conexão. O núcleo local permanece disponível.'; status.parentElement.classList.add('offline'); }
+});
 
 function load() {
   try {
@@ -49,6 +76,16 @@ function render() {
     }
     const bubble = document.createElement('div'); bubble.className = 'bubble'; bubble.textContent = message.content; row.append(bubble);
     const wrap = document.createElement('div'); wrap.append(row);
+    if (message.role === 'user' && Array.isArray(message.attachments) && message.attachments.length) {
+      const attachmentList = document.createElement('div'); attachmentList.className = 'sent-attachments';
+      for (const attachment of message.attachments.slice(0, 5)) {
+        const chip = document.createElement('span'); chip.className = 'sent-attachment';
+        const symbol = attachment.kind === 'image' ? '▧' : attachment.kind === 'video' ? '▶' : attachment.kind === 'document' ? 'PDF' : '▤';
+        chip.textContent = symbol + ' ' + String(attachment.name || 'Arquivo').slice(0, 80);
+        attachmentList.append(chip);
+      }
+      wrap.append(attachmentList);
+    }
     if (message.role === 'assistant') {
       const speakButton = document.createElement('button'); speakButton.type = 'button'; speakButton.className = 'speak-btn';
       speakButton.textContent = '🔊 Ouvir'; speakButton.setAttribute('aria-label', 'Ouvir resposta do D.A.R.T.H.Y.');
@@ -71,6 +108,9 @@ function render() {
       const tools = document.createElement('div'); tools.className = 'msg-tools';
       const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = '✎ Editar'; edit.onclick = () => editMessage(index);
       tools.append(edit); wrap.append(tools);
+    }
+    if (message.mode === 'offline') {
+      const modeTag = document.createElement('span'); modeTag.className = 'mode-tag'; modeTag.textContent = 'MODO LOCAL · OFFLINE'; wrap.append(modeTag);
     }
     messages.append(wrap);
   });
@@ -161,22 +201,29 @@ function editMessage(index) {
 async function send(retry = false) {
   if (state.sending) return;
   const input = $('#messageInput'); const content = retry ? active()?.messages.at(-1)?.content : input.value.trim();
-  if (!content) return;
+  if (!content && !window.DarthyAttachments?.hasAttachments()) return;
+  const messageContent = content || 'Analise os anexos que enviei.';
   if (!active()) fresh();
   const chat = active();
   if (!retry) {
-    chat.messages.push({ role: 'user', content });
-    if (chat.title === 'Nova conversa') chat.title = content.slice(0, 32) + (content.length > 32 ? '…' : '');
+    const attachmentSummaries = window.DarthyAttachments?.getSummaries?.() || [];
+    chat.messages.push({ role: 'user', content: messageContent, attachments: attachmentSummaries });
+    if (chat.title === 'Nova conversa') chat.title = messageContent.slice(0, 32) + (messageContent.length > 32 ? '…' : '');
     input.value = ''; resize();
   }
   save(); render();
   const typing = document.createElement('div'); typing.className = 'typing'; typing.textContent = 'D.A.R.T.H.Y. está pensando…'; $('#messages').append(typing);
   state.sending = true; $('#sendBtn').disabled = true;
+  let history = [];
   try {
-    const history = chat.messages.filter((message) => message.role === 'user' || message.role === 'assistant')
+    history = chat.messages.filter((message) => message.role === 'user' || message.role === 'assistant')
       .map((message) => ({ role: message.role, content: message.content }));
-    const response = await fetch('/api/chat', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history })
+    const requestedSearch = state.webSearch;
+    state.webSearch = false;
+    const searchButton = $('#webSearchToggle');
+    if (searchButton) { searchButton.classList.remove('active'); searchButton.setAttribute('aria-pressed', 'false'); }
+    const response = await fetch(apiUrl('/api/chat'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history, search: requestedSearch })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) throw new Error(data.error || ('Falha ao conversar (HTTP ' + response.status + ').'));
@@ -187,24 +234,74 @@ async function send(retry = false) {
     chat.messages.push({ role: 'assistant', content: String(data.message || ''), sources });
     if ($('#voiceEnabled')?.checked) speak(String(data.message || ''));
   } catch (error) {
-    chat.messages.push({ role: 'notice', content: error.message || 'Não consegui conectar ao núcleo de IA. Sua mensagem continua salva.' });
+    let localReply = '';
+    const hasAttachments = Boolean(chat.messages.at(-1)?.attachments?.length || window.DarthyAttachments?.hasAttachments?.());
+    const lastUserText = String(history.at(-1)?.content || '').trim();
+    const isLocalNoteCommand = /^(?:lembre-se que|lembre que|guarde que|anote que|o que voce lembra|minhas memorias|o que eu pedi para lembrar|esqueca|apague da memoria|remova da memoria)/i.test(lastUserText.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+    if (isLocalNoteCommand || hasAttachments) {
+      localReply = window.DarthyOffline?.reply(history, { hasAttachments }) || '';
+    } else if (window.DarthyLocalLLM?.isPrepared?.()) {
+      try { localReply = await window.DarthyLocalLLM.reply(history); } catch { /* Usa o núcleo local leve como fallback. */ }
+    }
+    if (!localReply) localReply = window.DarthyOffline?.reply(history, { hasAttachments }) || '';
+    if (localReply) chat.messages.push({ role: 'assistant', content: localReply, mode: 'offline' });
+    else chat.messages.push({ role: 'notice', content: error.message || 'O núcleo online está indisponível. Sua mensagem continua salva.' });
   } finally {
     state.sending = false; $('#sendBtn').disabled = false; save(); render();
   }
 }
 
-function speak(text) {
-  if (!('speechSynthesis' in window) || !text) { toast('A leitura por voz não está disponível neste navegador.'); return; }
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 4000));
-  utterance.lang = 'pt-BR';
-  utterance.rate = Number($('#voiceSpeed')?.value || 0.92);
-  utterance.pitch = 0.78;
-  const selected = $('#voiceSelect')?.value;
-  const voice = state.voices.find((item) => item.name === selected);
-  if (voice) utterance.voice = voice;
-  utterance.onerror = () => toast('Não consegui reproduzir a voz neste dispositivo.');
-  window.speechSynthesis.speak(utterance);
+async function speak(text) {
+  if (!text) return;
+  if (state.currentAudio) {
+    state.currentAudio.pause();
+    state.currentAudio = null;
+  }
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  try {
+    const response = await fetch(apiUrl('/api/tts'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: String(text).slice(0, 4000), speed: Number($('#voiceSpeed')?.value || 0.92) })
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 503 && !state.ttsNoticeShown) {
+        toast('Voz personalizada ainda não configurada. Usando a voz alternativa do aparelho.');
+        state.ttsNoticeShown = true;
+      }
+      throw new Error(data.error || 'A voz personalizada está indisponível.');
+    }
+    const blob = await response.blob();
+    const audioUrl = URL.createObjectURL(blob);
+    const audio = new Audio(audioUrl);
+    state.currentAudio = audio;
+    audio.onended = () => {
+      URL.revokeObjectURL(audioUrl);
+      if (state.currentAudio === audio) state.currentAudio = null;
+    };
+    audio.onerror = () => {
+      URL.revokeObjectURL(audioUrl);
+      if (state.currentAudio === audio) state.currentAudio = null;
+      toast('Não consegui reproduzir o áudio personalizado.');
+    };
+    await audio.play();
+    return;
+  } catch {
+    if (!('speechSynthesis' in window)) {
+      toast('A voz personalizada está indisponível e este navegador não oferece voz alternativa.');
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 4000));
+    utterance.lang = 'pt-BR';
+    utterance.rate = Number($('#voiceSpeed')?.value || 0.92);
+    utterance.pitch = 0.78;
+    const selected = $('#voiceSelect')?.value;
+    const voice = state.voices.find((item) => item.name === selected);
+    if (voice) utterance.voice = voice;
+    utterance.onerror = () => toast('Não consegui reproduzir a voz neste dispositivo.');
+    window.speechSynthesis.speak(utterance);
+  }
 }
 function loadVoices() {
   if (!('speechSynthesis' in window)) return;
@@ -242,10 +339,50 @@ $('#voiceSpeed').value = localStorage.getItem('darthy.voice.speed') || '0.92';
 $('#voiceSpeed').oninput = (event) => localStorage.setItem('darthy.voice.speed', event.target.value);
 $('#testVoice').onclick = () => speak('Boa noite. Sistemas operacionais. Estou à sua disposição. Como posso ajudar?');
 
+$('#offlineAiButton').onclick = () => {
+  const panel = $('#offlineAiPanel');
+  panel.hidden = !panel.hidden;
+};
+$('#prepareOfflineAI').onclick = async () => {
+  if (!window.DarthyLocalLLM) { toast('O módulo de IA local não foi carregado.'); return; }
+  if (!navigator.onLine) { toast('Conecte-se à internet para baixar o modelo pela primeira vez.'); return; }
+  if (!confirm('Baixar o modelo local de IA? Os pesos do modelo têm aproximadamente 483 MB; reserve cerca de 650 MB livres para o modelo e arquivos auxiliares. Ele só será iniciado com sua confirmação.')) return;
+  const button = $('#prepareOfflineAI');
+  const progress = $('#offlineAiProgress');
+  const status = $('#offlineAiStatus');
+  button.disabled = true;
+  status.textContent = 'Preparando o motor local e baixando os arquivos do modelo…';
+  try {
+    await window.DarthyLocalLLM.prepare((info) => {
+      progress.value = info.percent || 0;
+      status.textContent = (info.file ? info.file + ' · ' : '') + (info.percent || 0) + '%';
+    });
+    progress.value = 100;
+    status.textContent = 'Modelo instalado e armazenado neste aparelho. A primeira resposta offline pode demorar um pouco.';
+    button.textContent = 'Modelo offline preparado';
+    toast('IA local preparada neste aparelho.');
+  } catch (error) {
+    status.textContent = String(error.message || 'Não foi possível preparar o modelo local.');
+    toast('Não consegui preparar a IA offline. O núcleo local leve continua disponível.');
+  } finally {
+    button.disabled = false;
+  }
+};
+if (window.DarthyLocalLLM?.isPrepared?.()) {
+  $('#offlineAiStatus').textContent = 'Modelo baixado anteriormente. Vou tentar carregá-lo quando o modo offline for necessário.';
+  $('#prepareOfflineAI').textContent = 'Recarregar modelo offline';
+}
+
 function resize() {
   const textarea = $('#messageInput'); textarea.style.height = 'auto';
   textarea.style.height = Math.min(textarea.scrollHeight, 140) + 'px';
 }
+$('#webSearchToggle').onclick = () => {
+  state.webSearch = !state.webSearch;
+  $('#webSearchToggle').classList.toggle('active', state.webSearch);
+  $('#webSearchToggle').setAttribute('aria-pressed', String(state.webSearch));
+  toast(state.webSearch ? 'Pesquisa na web ativada para a próxima mensagem.' : 'Pesquisa na web desativada.');
+};
 $('#sendBtn').onclick = () => send();
 $('#messageInput').addEventListener('input', resize);
 $('#messageInput').addEventListener('keydown', (event) => {
@@ -314,5 +451,6 @@ $('#saveName').onclick = () => {
   save();
 };
 load();
+checkConnection();
 if (!state.chats.length) fresh();
 else { if (!state.chats.some((chat) => chat.id === state.active)) state.active = state.chats[0].id; render(); }

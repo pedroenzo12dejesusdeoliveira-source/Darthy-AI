@@ -3,8 +3,8 @@ services:
     name: darthy-ai
     runtime: node
     plan: free
-    branch: feature/personality-jarvis-edith
-    buildCommand: npm install --ignore-scripts
+    branch: main
+    buildCommand: npm install --ignore-scripts && node scripts/copy-transformers-runtime.mjs
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
@@ -16,3 +16,11 @@ services:
         sync: false
       - key: CLOUDFLARE_AI_MODEL
         value: "@cf/zai-org/glm-4.7-flash"
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: ELEVENLABS_VOICE_ID
+        value: "cCYjmrGZaI86GUJ7F2Nn"
+      - key: ELEVENLABS_MODEL_ID
+        value: "eleven_v4"

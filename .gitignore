@@ -4,3 +4,13 @@
 node_modules/
 .netlify/
 .DS_Store
+android/
+.gradle/
+local.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# Generated browser inference runtime copied from node_modules
+public/vendor/transformers/
