@@ -48,6 +48,8 @@ jobs:
             @capacitor/android@8.0.0 \
             @capacitor-community/text-to-speech@8.0.2 \
             esbuild@0.27.0
+
+      - name: Prepare local inference runtime
         run: node scripts/copy-transformers-runtime.mjs
 
       - name: Generate Android project
