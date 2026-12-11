@@ -3,7 +3,7 @@ services:
     name: darthy-ai
     runtime: node
     plan: free
-    branch: feature/personality-jarvis-edith
+    branch: main
     buildCommand: npm install --ignore-scripts
     startCommand: npm start
     healthCheckPath: /api/health
