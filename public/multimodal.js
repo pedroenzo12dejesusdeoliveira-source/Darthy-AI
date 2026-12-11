@@ -101,11 +101,13 @@
         if (!Number.isFinite(media.duration) || media.duration <= 0) {
           URL.revokeObjectURL(url); reject(new Error('Não consegui ler a duração deste vídeo.')); return;
         }
-        const times = [...new Set([0, media.duration * .25, media.duration * .5, media.duration * .75].map((n) => Math.min(Math.max(0, n), Math.max(0, media.duration - .1))))];
+        if (media.duration > 180) { URL.revokeObjectURL(url); reject(new Error('Por enquanto, aceito vídeos de até 3 minutos.')); return; }
+        const times = [...new Set([Math.min(.1, media.duration / 2), media.duration * .25, media.duration * .5, media.duration * .75].map((n) => Math.min(Math.max(0, n), Math.max(0, media.duration - .05))))];
         const frames = [];
         try {
           for (const time of times) {
             await new Promise((done, fail) => {
+              if (media.readyState >= 2 && Math.abs(media.currentTime - time) < .01) { done(); return; }
               media.onseeked = done;
               media.onerror = () => fail(new Error('Falha ao processar um quadro do vídeo.'));
               media.currentTime = time;
@@ -143,11 +145,11 @@
     } else if (['txt','md','csv','json'].includes(ext) || type.startsWith('text/')) {
       item.kind = 'text';
       item.text = (await file.text()).slice(0, 50000);
-    } else if (ext === 'pdf' || ext === 'docx' || ext === 'doc') {
+    } else if (ext === 'pdf' || ext === 'docx') {
       item.kind = 'document';
       item.data = await readDataUrl(file);
     } else {
-      throw new Error('Formato não suportado: ' + file.name);
+      throw new Error('Formato não suportado: ' + file.name + '. Use imagens JPEG/PNG/WebP, vídeos, PDF, DOCX ou arquivos de texto.');
     }
     queue.push(item);
     drawPreview();
