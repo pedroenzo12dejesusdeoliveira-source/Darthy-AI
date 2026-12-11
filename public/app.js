@@ -523,6 +523,8 @@ $('#prepareOfflineAI').onclick = async () => {
       progress.value = Math.min(98, info.percent || 0);
       if (info.status === 'initializing') {
         status.textContent = 'Download concluído. Inicializando o motor de IA no aparelho…';
+      } else if (info.status === 'verifying') {
+        status.textContent = 'Motor iniciado. Testando uma resposta curta antes de confirmar que está pronto…';
       } else if (info.status === 'ready') {
         status.textContent = 'Motor iniciado e verificado.';
       } else {
