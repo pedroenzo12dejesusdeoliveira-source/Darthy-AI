@@ -48,6 +48,7 @@ function render() {
       const avatar = document.createElement('div'); avatar.className = 'avatar'; avatar.textContent = message.role === 'notice' ? '!' : 'D'; row.append(avatar);
     }
     const bubble = document.createElement('div'); bubble.className = 'bubble'; bubble.textContent = message.content; row.append(bubble);
+    const wrap = document.createElement('div'); wrap.append(row);
     if (message.role === 'user' && Array.isArray(message.attachments) && message.attachments.length) {
       const attachmentList = document.createElement('div'); attachmentList.className = 'sent-attachments';
       for (const attachment of message.attachments.slice(0, 5)) {
@@ -58,7 +59,6 @@ function render() {
       }
       wrap.append(attachmentList);
     }
-    const wrap = document.createElement('div'); wrap.append(row);
     if (message.role === 'assistant') {
       const speakButton = document.createElement('button'); speakButton.type = 'button'; speakButton.className = 'speak-btn';
       speakButton.textContent = '🔊 Ouvir'; speakButton.setAttribute('aria-label', 'Ouvir resposta do D.A.R.T.H.Y.');
