@@ -28,6 +28,9 @@ test('núcleo local responde a saudações e mantém memória', () => {
   assert.match(saved, /Anotado/i);
   const memory = api.reply([{ role: 'user', content: 'O que você lembra?' }]);
   assert.match(memory, /Darthy/);
+  api.reply([{ role: 'user', content: 'Esqueça Darthy' }]);
+  const afterForget = api.reply([{ role: 'user', content: 'O que você lembra?' }]);
+  assert.doesNotMatch(afterForget, /Darthy/);
 });
 
 test('calculadora local respeita precedência e rejeita entrada perigosa', () => {
