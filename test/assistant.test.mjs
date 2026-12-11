@@ -293,3 +293,17 @@ test('assistant does not claim to execute destructive device actions without a t
     assert.match(prompt, /Só diga que a ação foi concluída depois de receber confirmação de sucesso/);
   } finally { restore(); }
 });
+
+test('assistant prompt gives distraction immediately without a menu', async () => {
+  const restore = setup();
+  try {
+    let requestBody;
+    globalThis.fetch = async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return new Response(JSON.stringify({ success: true, result: { response: 'Aqui vai uma charada.' } }), { status: 200 });
+    };
+    await answerChat([{ role: 'user', content: 'Não quero conselho, só me distrai.' }]);
+    assert.match(requestBody.messages[0].content, /O pedido de distração já é claro/);
+    assert.match(requestBody.messages[0].content, /não faça pergunta de escolha/);
+  } finally { restore(); }
+});
