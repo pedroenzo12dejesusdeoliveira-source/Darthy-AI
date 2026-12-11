@@ -32,8 +32,9 @@
       try {
         if (navigator.gpu?.requestAdapter) adapter = await navigator.gpu.requestAdapter({ powerPreference: 'low-power' });
       } catch (error) { console.warn('WebGPU indisponível; usando CPU/WASM.', error); }
+      const gpuReady = Boolean(adapter?.features?.has?.('shader-f16'));
       let model;
-      if (adapter) {
+      if (gpuReady) {
         try {
           model = await pipeline('text-generation', MODEL_ID, { ...options, device: 'webgpu', dtype: 'q4f16' });
         } catch (error) {
