@@ -161,12 +161,13 @@ function editMessage(index) {
 async function send(retry = false) {
   if (state.sending) return;
   const input = $('#messageInput'); const content = retry ? active()?.messages.at(-1)?.content : input.value.trim();
-  if (!content) return;
+  if (!content && !window.DarthyAttachments?.hasAttachments()) return;
+  const messageContent = content || 'Analise os anexos que enviei.';
   if (!active()) fresh();
   const chat = active();
   if (!retry) {
-    chat.messages.push({ role: 'user', content });
-    if (chat.title === 'Nova conversa') chat.title = content.slice(0, 32) + (content.length > 32 ? '…' : '');
+    chat.messages.push({ role: 'user', content: messageContent });
+    if (chat.title === 'Nova conversa') chat.title = messageContent.slice(0, 32) + (messageContent.length > 32 ? '…' : '');
     input.value = ''; resize();
   }
   save(); render();
