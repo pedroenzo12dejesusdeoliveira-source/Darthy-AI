@@ -111,3 +111,6 @@ dialog input{width:100%;padding:13px;border-radius:10px;border:1px solid #34516b
   border-color: rgba(125, 211, 252, .65);
   background: rgba(14, 116, 144, .22);
 }
+
+.mode-tag{display:block;width:max-content;margin:6px 0 0 42px;padding:3px 8px;border:1px solid #45617a;border-radius:20px;color:#a8c5d9;font-size:9px;letter-spacing:.8px;background:#101d2b}
+.status.offline i{background:#e7b45b;box-shadow:0 0 10px #e7b45b}.status.offline span{color:#e7c27f}
