@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [main, feature/android-native-foundation, feature/multimodal-attachments-camera]
+    branches: [main, feature/android-native-foundation, feature/multimodal-attachments-camera, build/android-preserve-original]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -84,7 +84,7 @@ jobs:
           AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
           APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           "$APKSIGNER" verify --verbose "$APK"
-          "$AAPT" dump badging "$APK" | grep -q "package: name='com.pedroenzo.darthy'"
+          "$AAPT" dump badging "$APK" | grep -q "package: name='com.pedroenzo.darthy.preview'"
           "$AAPT" dump badging "$APK" | grep -q "sdkVersion:'24'"
           "$AAPT" dump badging "$APK" | grep -q "targetSdkVersion:'36'"
           sha256sum "$APK" | tee "$APK.sha256"
@@ -92,7 +92,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: darthy-android-arm64-v8a-debug
+          name: darthy-android-preview-arm64-v8a-debug
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/apk/debug/app-debug.apk.sha256
