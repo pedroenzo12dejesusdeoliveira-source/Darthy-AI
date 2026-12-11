@@ -303,7 +303,7 @@ async function send(retry = false) {
     const isLocalNoteCommand = /^(?:lembre-se que|lembre que|guarde que|anote que|o que voce lembra|minhas memorias|o que eu pedi para lembrar|esqueca|apague da memoria|remova da memoria)/i.test(lastUserText.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
     if (isLocalNoteCommand || hasAttachments) {
       localReply = window.DarthyOffline?.reply(history, { hasAttachments }) || '';
-    } else if (window.DarthyLocalLLM?.isPrepared?.()) {
+    } else if (window.DarthyLocalLLM && (window.DarthyLocalLLM.isPrepared?.() || navigator.onLine === false)) {
       try { localReply = await window.DarthyLocalLLM.reply(history); } catch { /* Usa o núcleo local leve como fallback. */ }
     }
     if (!localReply) localReply = window.DarthyOffline?.reply(history, { hasAttachments }) || '';
@@ -463,7 +463,6 @@ $('#offlineAiButton').onclick = () => {
 $('#prepareOfflineAI').onclick = async () => {
   if (!window.DarthyLocalLLM) { toast('O módulo de IA local não foi carregado.'); return; }
   const alreadyPrepared = window.DarthyLocalLLM.isPrepared?.();
-  if (!navigator.onLine && !alreadyPrepared) { toast('Conecte-se à internet para baixar o modelo pela primeira vez.'); return; }
   const question = alreadyPrepared
     ? 'Carregar e verificar o modelo local que já está armazenado neste aparelho?'
     : 'Baixar e preparar a IA local? O modelo usa aproximadamente 483 MB com GPU ou 512 MB no modo CPU. Reserve cerca de 700 MB livres.';
