@@ -5,10 +5,10 @@ Assistente pessoal web com interface estática, backend Node.js e Cloudflare Wor
 ## Acessos da versão de prévia
 
 - **Site de prévia:** https://darthy-ai-preview.onrender.com
-- **APK Android ARM64 (debug):** [Abrir a compilação e baixar o artefato APK](https://github.com/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/runs/48828185644)
-- **Página da compilação e artefatos:** https://github.com/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/runs/48828185644
+- **APK Android ARM64 (debug):** [Abrir a compilação e baixar o artefato APK](https://github.com/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/workflows/android.yml)
+- **Página da compilação e artefatos:** https://github.com/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/workflows/android.yml
 
-O APK é uma compilação debug ARM64. Como este repositório é privado, entre no GitHub com acesso ao repositório, abra a execução indicada acima e baixe o artefato `darthy-android-arm64-v8a-debug` na seção Artifacts. O artefato expira em 10/01/2027. É uma build de testes, não uma versão release de loja.
+O APK é uma compilação debug ARM64. Como este repositório é privado, entre no GitHub com acesso ao repositório, abra a execução mais recente com resultado verde e baixe o artefato `darthy-android-arm64-v8a-debug` na seção Artifacts. O artefato expira em 10/01/2027. É uma build de testes, não uma versão release de loja.
 
 ## Recursos
 
