@@ -375,6 +375,7 @@ async function speak(text) {
         const blob = await response.blob();
         const audioUrl = URL.createObjectURL(blob);
         const audio = new Audio(audioUrl);
+        audio.playbackRate = speed;
         state.currentAudio = audio;
         audio.onended = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; };
         audio.onerror = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; };
