@@ -1,5 +1,6 @@
 (() => {
   const MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
+  const MODEL_REVISION = '516c8d0';
   const MODEL_SIZE_LABEL = 'aproximadamente 483 MB';
   let generator = null;
   let loading = null;
@@ -25,6 +26,7 @@
       env.logLevel = 40;
       const model = await pipeline('text-generation', MODEL_ID, {
         dtype: 'q4f16',
+        revision: MODEL_REVISION,
         progress_callback: (info) => progress(info, onProgress)
       });
       generator = model;
