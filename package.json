@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "start": "node server.mjs",
+    "start": "node scripts/copy-transformers-runtime.mjs && node server.mjs",
     "dev": "npx netlify-cli dev",
     "test": "node --test",
     "postinstall": "node scripts/copy-transformers-runtime.mjs"
