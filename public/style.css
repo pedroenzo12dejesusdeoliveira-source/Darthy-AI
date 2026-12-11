@@ -93,3 +93,7 @@ dialog input{width:100%;padding:13px;border-radius:10px;border:1px solid #34516b
 .camera-controls .camera-capture{background:#8de5ed;color:#071521;border-color:#8de5ed;font-weight:700}
 .camera-status{font-size:11px;color:#8fa9c1;text-align:center;margin:8px 0 2px}
 @media(max-width:520px){.hint{display:none}.attachment-chip{max-width:170px}.attachment-meta{max-width:85px}.camera-controls button{font-size:12px}}
+
+
+.sent-attachments{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:6px 0 2px}
+.sent-attachment{display:inline-flex;align-items:center;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 9px;border:1px solid #365570;border-radius:10px;background:#10263a;color:#d8edf8;font-size:11px}
