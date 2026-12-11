@@ -2,6 +2,29 @@ const $ = (selector) => document.querySelector(selector);
 const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, voices: [], weatherSummary: '', recognition: null, webSearch: false, currentAudio: null, ttsNoticeShown: false };
 const STORE = 'darthy.simple.v1';
 
+
+async function checkConnection() {
+  const status = $('#connectionStatus');
+  if (!status) return;
+  try {
+    const response = await fetch('/api/health', { cache: 'no-store' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.ok !== true) throw new Error('offline');
+    status.textContent = 'ONLINE';
+    status.title = 'Servidor do D.A.R.T.H.Y. acessível pela internet.';
+    status.parentElement.classList.remove('offline');
+  } catch {
+    status.textContent = 'SEM CONEXÃO';
+    status.title = 'Não consegui alcançar o servidor do D.A.R.T.H.Y. Verifique Wi-Fi ou dados móveis.';
+    status.parentElement.classList.add('offline');
+  }
+}
+window.addEventListener('online', checkConnection);
+window.addEventListener('offline', () => {
+  const status = $('#connectionStatus');
+  if (status) { status.textContent = 'SEM CONEXÃO'; status.title = 'O Android informou que não há conexão de rede.'; status.parentElement.classList.add('offline'); }
+});
+
 function load() {
   try {
     const data = JSON.parse(localStorage.getItem(STORE) || '{}');
@@ -375,5 +398,6 @@ $('#saveName').onclick = () => {
   save();
 };
 load();
+checkConnection();
 if (!state.chats.length) fresh();
 else { if (!state.chats.some((chat) => chat.id === state.active)) state.active = state.chats[0].id; render(); }
