@@ -13,7 +13,7 @@ async function checkConnection() {
     if (navigator.onLine === false) throw new Error('offline');
     const response = await fetch(apiUrl('/api/health'), { cache: 'no-store' });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.ok !== true) throw new Error('offline');
+    if (!response.ok || data.ok !== true || data.aiConfigured === false) throw new Error('offline');
     status.textContent = 'ONLINE';
     status.title = 'Servidor do D.A.R.T.H.Y. acessível pela internet.';
     status.parentElement.classList.remove('offline');
