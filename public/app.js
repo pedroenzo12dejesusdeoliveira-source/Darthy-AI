@@ -1,5 +1,5 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, chatController: null, voices: [], weatherSummary: '', recognition: null, webSearch: false, currentAudio: null, ttsNoticeShown: false, backendOnline: false, ttsConfigured: false, connectionCheckedAt: 0, connectionCheckPromise: null };
+const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, chatController: null, voices: [], weatherSummary: '', recognition: null, webSearch: false, currentAudio: null, ttsNoticeShown: false, backendOnline: false, internetOnline: false, ttsConfigured: false, connectionCheckedAt: 0, connectionCheckPromise: null };
 const STORE = 'darthy.simple.v1';
 const IS_NATIVE_APP = Boolean(window.Capacitor?.isNativePlatform?.() || location.hostname === 'localhost');
 // Use sempre o endpoint configurado no pacote. O indicador isNativePlatform/hostname
@@ -14,20 +14,54 @@ function updateVoiceStatus() {
   label.textContent = 'Usando o mecanismo de voz do Android em Português (Brasil). Para a melhor naturalidade, escolha Speech Services by Google e instale os dados de voz de alta qualidade.';
 }
 
+async function probeInternet() {
+  const endpoints = [
+    'https://connectivitycheck.gstatic.com/generate_204',
+    'https://www.google.com/generate_204'
+  ];
+  for (const endpoint of endpoints) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4500);
+    try {
+      // no-cors permite usar a resposta opaca apenas como sinal de conectividade.
+      await fetch(endpoint, { mode: 'no-cors', cache: 'no-store', signal: controller.signal });
+      clearTimeout(timeout);
+      return true;
+    } catch {
+      clearTimeout(timeout);
+    }
+  }
+  return false;
+}
+
+function renderConnectionStatus() {
+  const status = $('#connectionStatus');
+  if (!status) return;
+  status.textContent = state.internetOnline ? 'INTERNET' : 'SEM INTERNET';
+  status.parentElement.classList.toggle('offline', !state.internetOnline);
+  status.parentElement.classList.toggle('online', state.internetOnline);
+  status.title = state.internetOnline
+    ? (state.backendOnline
+      ? 'Internet conectada e núcleo online disponível.'
+      : 'Internet conectada. O servidor da IA não respondeu; as conversas usarão o núcleo local até ele voltar.')
+    : 'Sem acesso à internet. O D.A.R.T.H.Y. continuará no núcleo local e verificará a conexão novamente.';
+}
+
 async function checkConnection(force = false) {
   if (!force && Date.now() - state.connectionCheckedAt < 12000) return state.backendOnline;
   if (state.connectionCheckPromise) return state.connectionCheckPromise;
   state.connectionCheckPromise = (async () => {
-    const status = $('#connectionStatus');
-    // navigator.onLine pode reportar falso em alguns WebViews Android mesmo com Wi-Fi ativo.
-    // A disponibilidade real é decidida pelo teste HTTP ao backend, não por esse indicador.
-    if (status) {
-      status.textContent = 'CONECTANDO';
-      status.title = 'Verificando o servidor online. Em serviços gratuitos, a primeira conexão pode demorar um pouco para acordar o servidor.';
-      status.parentElement.classList.remove('offline');
+    state.internetOnline = await probeInternet();
+    if (!state.internetOnline) {
+      state.backendOnline = false;
+      state.ttsConfigured = false;
+      renderConnectionStatus();
+      return false;
     }
+
+    // O indicador já fica verde quando a internet funciona, mesmo se o Render estiver dormindo.
+    renderConnectionStatus();
     const controller = new AbortController();
-    // Render Free suspende serviços ociosos. O primeiro pedido pode precisar de até ~1 minuto para acordar.
     const timeout = setTimeout(() => controller.abort(), 75000);
     try {
       const response = await fetch(apiUrl('/api/health'), { cache: 'no-store', signal: controller.signal });
@@ -35,28 +69,16 @@ async function checkConnection(force = false) {
       if (!response.ok || data.ok !== true) throw new Error('server_unavailable');
       state.backendOnline = data.aiConfigured !== false;
       state.ttsConfigured = data.ttsConfigured === true;
-      if (status) {
-        status.textContent = state.backendOnline ? 'ONLINE' : 'MODO LOCAL';
-        status.title = state.backendOnline
-          ? 'Servidor e IA online disponíveis. A conexão será monitorada automaticamente.'
-          : 'Servidor acessível, mas a IA em nuvem não está configurada. Usando o modelo local.';
-        status.parentElement.classList.toggle('offline', !state.backendOnline);
-      }
-      return state.backendOnline;
     } catch {
       state.backendOnline = false;
       state.ttsConfigured = false;
-      if (status) {
-        status.textContent = 'MODO LOCAL';
-        status.title = 'O servidor online não respondeu. O Wi-Fi pode continuar conectado; vou usar o núcleo local e tentar novamente automaticamente.';
-        status.parentElement.classList.add('offline');
-      }
-      return false;
     } finally {
       clearTimeout(timeout);
       state.connectionCheckedAt = Date.now();
+      renderConnectionStatus();
       updateVoiceStatus();
     }
+    return state.backendOnline;
   })();
   try { return await state.connectionCheckPromise; }
   finally { state.connectionCheckPromise = null; }
@@ -67,9 +89,7 @@ window.addEventListener('online', () => {
   void checkConnection(true);
 });
 window.addEventListener('offline', () => {
-  // WebViews Android podem emitir "offline" mesmo com Wi-Fi conectado.
-  // Revalide o backend por HTTP antes de trocar para o modo local.
-  state.chatController?.abort();
+  // O evento do WebView pode ser impreciso: confirme com uma requisição real.
   state.connectionCheckedAt = 0;
   void checkConnection(true);
 });
