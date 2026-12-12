@@ -142,3 +142,7 @@ dialog input{width:100%;padding:13px;border-radius:10px;border:1px solid #34516b
   .status i{width:6px;height:6px}
   .offline-ai-btn,.weather-btn,.voice-settings-btn{width:30px;height:30px;flex:0 0 30px;font-size:16px}
 }
+
+
+.offline-ai-panel button.downloaded{background:#123d2a;border:1px solid #2fbd72;color:#b8ffd4;font-weight:700;box-shadow:0 0 0 1px rgba(47,189,114,.15) inset}
+.offline-ai-panel button.downloaded:disabled{opacity:.85}
