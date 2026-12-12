@@ -1,7 +1,7 @@
 (() => {
   const MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
   const MODEL_REVISION = '516c8d04add8a80c5228f32102b57953b8d421a9';
-  const MODEL_SIZE_LABEL = 'aproximadamente 483 MB com GPU ou 512 MB no modo CPU';
+  const MODEL_SIZE_LABEL = 'perfil Q4 de menor consumo de memória';
   let generator = null;
   let loading = null;
   let lastProgress = 0;
@@ -62,7 +62,7 @@
         console.warn('WebGPU indisponível; usando CPU/WASM.', error);
       }
 
-      const gpuReady = Boolean(adapter?.features?.has?.('shader-f16'));
+      const gpuReady = false; // Galaxy A06: priorizar WASM/Q4 estável e evitar pico de memória WebGPU.
       onProgress?.({ percent: Math.max(lastProgress, 96), status: 'initializing', file: gpuReady ? 'GPU' : 'CPU/WASM' });
       let model;
       if (gpuReady) {
@@ -79,7 +79,7 @@
         }
       } else {
         model = await pipeline('text-generation', MODEL_ID, {
-          ...options, device: 'wasm', dtype: 'q8'
+          ...options, device: 'wasm', dtype: 'q4'
         });
       }
 
@@ -93,6 +93,7 @@
 
       generator = model;
       localStorage.setItem('darthy.local.model.prepared', 'true');
+      localStorage.setItem('darthy.local.model.downloaded', 'true');
       lastProgress = 100;
       try { await navigator.storage?.persist?.(); } catch {}
       onProgress?.({ percent: 100, status: 'ready' });
@@ -147,6 +148,6 @@
     reply,
     isReady: () => Boolean(generator),
     isPrepared: () => localStorage.getItem('darthy.local.model.prepared') === 'true',
-    isDownloaded: () => localStorage.getItem('darthy.local.model.downloaded') === 'true' || localStorage.getItem('darthy.local.model.prepared') === 'true'
+    isDownloaded: () => localStorage.getItem('darthy.local.model.prepared') === 'true'
   };
 })();
