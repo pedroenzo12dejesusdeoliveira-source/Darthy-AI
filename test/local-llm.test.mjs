@@ -63,6 +63,12 @@ test('offline model only reports 100% after initialization and warmup inference'
   assert.equal(progress.at(-1).status, 'ready');
 });
 
+test('CPU/WASM uses the Q4 low-memory profile', async () => {
+  const { api, stats } = createHarness();
+  await api.prepare();
+  assert.deepEqual(stats.pipelineCalls, ['wasm']);
+});
+
 test('offline model returns generated assistant text', async () => {
   const { api } = createHarness();
   const answer = await api.reply([{ role: 'user', content: 'Olá, Darthy.' }]);
@@ -82,6 +88,7 @@ test('offline model attempts recovery from cache without the prepared marker', a
   assert.equal(api.isReady(), true);
   assert.equal(stats.allowRemote, true);
   assert.equal(stats.wasmProxy, true);
+  assert.deepEqual(stats.pipelineCalls, ['wasm']);
 });
 
 test('failed model initialization does not leave a false prepared marker', async () => {
