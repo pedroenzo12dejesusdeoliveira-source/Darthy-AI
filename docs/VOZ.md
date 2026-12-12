@@ -9,7 +9,7 @@ A voz principal escolhida para o D.A.R.T.H.Y. é **Voz do Darthy**, salva no wor
 - Uso: síntese neural online pelo endpoint protegido `/api/tts`.
 - A chave da ElevenLabs fica somente nas variáveis de ambiente do Render, nunca no APK, no GitHub ou no chat.
 
-Quando `ELEVENLABS_API_KEY` estiver configurada e houver conexão, o app usa essa voz nas respostas faladas e no botão de teste. O texto é enviado ao backend do D.A.R.T.H.Y., que chama a ElevenLabs e devolve o áudio ao aplicativo.
+Quando `ELEVENLABS_API_KEY` estiver configurada e o health check confirmar a disponibilidade, o app envia o texto ao endpoint protegido `/api/tts`. O backend chama a ElevenLabs e devolve áudio MP3, reproduzido no aplicativo. Se a geração ou reprodução falhar, o app tenta automaticamente o TTS do Android. A chave nunca é enviada ao aplicativo.
 
 ## Alternativa gratuita/offline
 
