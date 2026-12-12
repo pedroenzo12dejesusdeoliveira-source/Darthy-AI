@@ -12,7 +12,8 @@ function createHarness({ online = true, prepared = false, fail = false, failGpu 
   const replacement = `const { pipeline, env } = await Promise.resolve({
     pipeline: async (_task, _model, options) => {
       stats.pipelineCalls.push(options.device || 'default');
-      stats.allowRemote = env.allowRemoteModels;\n      stats.wasmProxy = env.backends.onnx.wasm.proxy;
+      stats.allowRemote = env.allowRemoteModels;
+      stats.wasmProxy = env.backends.onnx.wasm.proxy;
       options.progress_callback?.({ status: 'progress', progress: 100, file: 'model.onnx' });
       if (stats.fail || (stats.failGpu && options.device === 'webgpu')) {
         throw new Error('simulated ONNX initialization failure');
@@ -55,7 +56,8 @@ test('offline model only reports 100% after initialization and warmup inference'
   const progress = [];
   await api.prepare((item) => progress.push(item));
   assert.equal(api.isReady(), true);
-  assert.equal(api.isPrepared(), true);\n  assert.equal(api.isDownloaded(), true);
+  assert.equal(api.isPrepared(), true);
+  assert.equal(api.isDownloaded(), true);
   assert.equal(store.get('darthy.local.model.prepared'), 'true');
   assert.equal(progress.at(-1).percent, 100);
   assert.equal(progress.at(-1).status, 'ready');
@@ -78,7 +80,8 @@ test('offline model attempts recovery from cache without the prepared marker', a
   const { api, stats } = createHarness({ online: false, prepared: false });
   await api.prepare();
   assert.equal(api.isReady(), true);
-  assert.equal(stats.allowRemote, true);\n  assert.equal(stats.wasmProxy, true);
+  assert.equal(stats.allowRemote, true);
+  assert.equal(stats.wasmProxy, true);
 });
 
 test('failed model initialization does not leave a false prepared marker', async () => {
