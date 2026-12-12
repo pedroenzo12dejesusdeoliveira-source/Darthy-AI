@@ -2,7 +2,9 @@ const $ = (selector) => document.querySelector(selector);
 const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, chatController: null, voices: [], weatherSummary: '', recognition: null, webSearch: false, currentAudio: null, ttsNoticeShown: false, backendOnline: false, ttsConfigured: false, connectionCheckedAt: 0, connectionCheckPromise: null };
 const STORE = 'darthy.simple.v1';
 const IS_NATIVE_APP = Boolean(window.Capacitor?.isNativePlatform?.() || location.hostname === 'localhost');
-// Use sempre o endpoint configurado no pacote. O indicador isNativePlatform/hostname\n// pode variar entre versões do WebView e não deve desviar a API para localhost.\nconst API_BASE = document.querySelector('meta[name="darthy-api-base"]')?.content || '';
+// Use sempre o endpoint configurado no pacote. O indicador isNativePlatform/hostname
+// pode variar entre versões do WebView e não deve desviar a API para localhost.
+const API_BASE = document.querySelector('meta[name="darthy-api-base"]')?.content || '';
 const apiUrl = (path) => API_BASE + path;
 
 
