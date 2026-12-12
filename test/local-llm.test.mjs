@@ -110,7 +110,7 @@ test('failed warmup inference does not leave a false prepared marker', async () 
   assert.equal(store.has('darthy.local.model.prepared'), false);
 });
 
-test('low-memory Android profile skips WebGPU and uses CPU/WASM Q4', async () => {
+test('low-memory Android profile skips WebGPU and uses CPU/WASM Q4F16', async () => {
   const { api, stats } = createHarness({ gpu: true, failGpu: true });
   await api.prepare();
   assert.deepEqual(stats.pipelineCalls, ['wasm']);
