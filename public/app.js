@@ -421,7 +421,9 @@ async function speak(text) {
     } catch (error) {
       release();
       console.warn('ElevenLabs TTS failed; using Android fallback.', error);
-      if (!fallbackStarted) toast('A voz neural está indisponível. Vou usar a voz disponível no Android.');
+      if (fallbackStarted) return;
+      fallbackStarted = true;
+      toast('A voz neural está indisponível. Vou usar a voz disponível no Android.');
     }
   }
 
@@ -583,7 +585,7 @@ $('#prepareOfflineAI').onclick = async () => {
     ? 'Carregar e verificar o modelo local que já está armazenado neste aparelho?'
     : alreadyDownloaded
       ? 'Os arquivos do modelo já foram baixados. Continuar a preparação sem baixar tudo novamente?'
-      : 'Baixar e preparar a IA local? O perfil Q4 reduz o uso de memória, mas ainda exige espaço livre adicional para os arquivos e a inicialização.';
+      : 'Baixar e preparar a IA local? O perfil Q4F16 baixa cerca de 483 MB de pesos. Reserve espaço extra para cache e inicialização do motor.';
   if (!confirm(question)) return;
   const button = $('#prepareOfflineAI');
   const progress = $('#offlineAiProgress');
