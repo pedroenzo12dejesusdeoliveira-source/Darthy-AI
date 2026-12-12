@@ -529,7 +529,7 @@ $('#prepareOfflineAI').onclick = async () => {
     ? 'Carregar e verificar o modelo local que já está armazenado neste aparelho?'
     : alreadyDownloaded
       ? 'Os arquivos do modelo já foram baixados. Continuar a preparação sem baixar tudo novamente?'
-      : 'Baixar e preparar a IA local? O modelo usa aproximadamente 483 MB. Reserve espaço livre adicional para a inicialização.';
+      : 'Baixar e preparar a IA local? O perfil Q4 reduz o uso de memória, mas ainda exige espaço livre adicional para os arquivos e a inicialização.';
   if (!confirm(question)) return;
   const button = $('#prepareOfflineAI');
   const progress = $('#offlineAiProgress');
