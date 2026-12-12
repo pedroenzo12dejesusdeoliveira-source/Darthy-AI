@@ -1,5 +1,5 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, chatController: null, voices: [], weatherSummary: '', recognition: null, webSearch: false, currentAudio: null, ttsNoticeShown: false, backendOnline: false, internetOnline: false, ttsConfigured: false, connectionCheckedAt: 0, connectionCheckPromise: null };
+const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, chatController: null, voices: [], weatherSummary: '', recognition: null, webSearch: false, currentAudio: null, currentAudioUrl: null, ttsNoticeShown: false, backendOnline: false, internetOnline: false, ttsConfigured: false, connectionCheckedAt: 0, connectionCheckPromise: null };
 const STORE = 'darthy.simple.v1';
 const IS_NATIVE_APP = Boolean(window.Capacitor?.isNativePlatform?.() || location.hostname === 'localhost');
 // Use sempre o endpoint configurado no pacote. O indicador isNativePlatform/hostname
@@ -11,7 +11,9 @@ const apiUrl = (path) => API_BASE + path;
 function updateVoiceStatus() {
   const label = $('#voiceStatus');
   if (!label) return;
-  label.textContent = 'Usando o mecanismo de voz do Android em Português (Brasil). Para a melhor naturalidade, escolha Speech Services by Google e instale os dados de voz de alta qualidade.';
+  label.textContent = state.ttsConfigured && state.backendOnline
+    ? 'Voz neural do D.A.R.T.H.Y. disponível online. Se falhar, o app usa a voz instalada no Android.'
+    : 'Usando o mecanismo de voz do Android em Português (Brasil). Para a melhor naturalidade, escolha Speech Services by Google e instale os dados de voz de alta qualidade.';
 }
 
 async function probeInternet() {
@@ -371,10 +373,65 @@ async function speak(text) {
   if (!text) return;
   const content = speechText(text).slice(0, 4000);
   if (state.currentAudio) { state.currentAudio.pause(); state.currentAudio = null; }
-  const nativeTTS = window.Capacitor?.Plugins?.TextToSpeech;
+  if (state.currentAudioUrl) {
+    URL.revokeObjectURL(state.currentAudioUrl);
+    state.currentAudioUrl = null;
+  }
   const speed = Number($('#voiceSpeed')?.value || 0.96);
   const gender = $('#voiceGender')?.value || 'male';
 
+  // A voz neural só é chamada quando o health check confirma que está configurada.
+  // A chave da ElevenLabs permanece exclusivamente no backend.
+  if (state.ttsConfigured && state.backendOnline && state.internetOnline) {
+    let audio = null;
+    let audioUrl = null;
+    let fallbackStarted = false;
+    const release = () => {
+      if (state.currentAudio === audio) state.currentAudio = null;
+      if (state.currentAudioUrl === audioUrl) state.currentAudioUrl = null;
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+    };
+    try {
+      const response = await fetch(apiUrl('/api/tts'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: content, speed })
+      });
+      if (!response.ok) {
+        const details = await response.json().catch(() => ({}));
+        throw new Error(details.error || 'A voz neural está indisponível.');
+      }
+      const blob = await response.blob();
+      if (!blob || !blob.size) throw new Error('A voz neural retornou um áudio vazio.');
+      audioUrl = URL.createObjectURL(blob);
+      audio = new Audio(audioUrl);
+      state.currentAudio = audio;
+      state.currentAudioUrl = audioUrl;
+      audio.onended = release;
+      audio.onerror = () => {
+        release();
+        if (!fallbackStarted) {
+          fallbackStarted = true;
+          toast('A voz neural falhou. Vou usar a voz disponível no Android.');
+          void speakWithDeviceTTS(content, speed, gender);
+        }
+      };
+      await audio.play();
+      return;
+    } catch (error) {
+      release();
+      console.warn('ElevenLabs TTS failed; using Android fallback.', error);
+      if (fallbackStarted) return;
+      fallbackStarted = true;
+      toast('A voz neural está indisponível. Vou usar a voz disponível no Android.');
+    }
+  }
+
+  await speakWithDeviceTTS(content, speed, gender);
+}
+
+async function speakWithDeviceTTS(content, speed, gender) {
+  const nativeTTS = window.Capacitor?.Plugins?.TextToSpeech;
   if (nativeTTS?.speak) {
     try {
       const available = state.voices || [];
@@ -389,7 +446,7 @@ async function speak(text) {
       await nativeTTS.speak(options);
       return;
     } catch (error) {
-      console.warn('Google/Android TTS failed; trying browser fallback.', error);
+      console.warn('Android TTS failed; trying browser fallback.', error);
       toast('A voz do Android não iniciou. Confira se o mecanismo Google e os dados de Português (Brasil) estão instalados.');
     }
   }
@@ -412,7 +469,6 @@ async function speak(text) {
   }
   toast('Não encontrei uma voz em Português (Brasil). Instale os dados de voz do Google nas configurações do Android.');
 }
-
 async function loadVoices() {
   const select = $('#voiceSelect');
   if (!select) return;
@@ -529,7 +585,7 @@ $('#prepareOfflineAI').onclick = async () => {
     ? 'Carregar e verificar o modelo local que já está armazenado neste aparelho?'
     : alreadyDownloaded
       ? 'Os arquivos do modelo já foram baixados. Continuar a preparação sem baixar tudo novamente?'
-      : 'Baixar e preparar a IA local? O perfil Q4 reduz o uso de memória, mas ainda exige espaço livre adicional para os arquivos e a inicialização.';
+      : 'Baixar e preparar a IA local? O perfil Q4F16 baixa cerca de 483 MB de pesos. Reserve espaço extra para cache e inicialização do motor.';
   if (!confirm(question)) return;
   const button = $('#prepareOfflineAI');
   const progress = $('#offlineAiProgress');
