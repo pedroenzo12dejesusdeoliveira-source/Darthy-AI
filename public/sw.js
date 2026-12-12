@@ -1,4 +1,4 @@
-const CACHE_NAME = 'darthy-shell-v4';
+const CACHE_NAME = 'darthy-shell-v6';
 const SHELL = ['/', '/index.html', '/style.css', '/offline-engine.js', '/local-llm.js', '/vendor/transformers/transformers.bundle.js', '/app.js', '/multimodal.js'];
 
 self.addEventListener('install', (event) => {

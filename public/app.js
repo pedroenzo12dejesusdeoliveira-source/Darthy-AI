@@ -1,66 +1,84 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, voices: [], weatherSummary: '', recognition: null, webSearch: false, currentAudio: null, ttsNoticeShown: false, backendOnline: false, ttsConfigured: false, connectionCheckedAt: 0, connectionCheckPromise: null };
+const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, chatController: null, voices: [], weatherSummary: '', recognition: null, webSearch: false, currentAudio: null, ttsNoticeShown: false, backendOnline: false, internetOnline: false, ttsConfigured: false, connectionCheckedAt: 0, connectionCheckPromise: null };
 const STORE = 'darthy.simple.v1';
 const IS_NATIVE_APP = Boolean(window.Capacitor?.isNativePlatform?.() || location.hostname === 'localhost');
-const API_BASE = IS_NATIVE_APP ? (document.querySelector('meta[name="darthy-api-base"]')?.content || '') : '';
+// Use sempre o endpoint configurado no pacote. O indicador isNativePlatform/hostname
+// pode variar entre versões do WebView e não deve desviar a API para localhost.
+const API_BASE = document.querySelector('meta[name="darthy-api-base"]')?.content || '';
 const apiUrl = (path) => API_BASE + path;
 
 
 function updateVoiceStatus() {
   const label = $('#voiceStatus');
   if (!label) return;
-  label.textContent = state.backendOnline && state.ttsConfigured
-    ? 'Voz personalizada do D.A.R.T.H.Y. disponível online. Sem conexão, uso a voz do Android.'
-    : 'Voz personalizada online ainda não configurada. A voz instalada no Android funciona como alternativa.';
+  label.textContent = 'Usando o mecanismo de voz do Android em Português (Brasil). Para a melhor naturalidade, escolha Speech Services by Google e instale os dados de voz de alta qualidade.';
+}
+
+async function probeInternet() {
+  const endpoints = [
+    'https://connectivitycheck.gstatic.com/generate_204',
+    'https://www.google.com/generate_204'
+  ];
+  for (const endpoint of endpoints) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4500);
+    try {
+      // no-cors permite usar a resposta opaca apenas como sinal de conectividade.
+      await fetch(endpoint, { mode: 'no-cors', cache: 'no-store', signal: controller.signal });
+      clearTimeout(timeout);
+      return true;
+    } catch {
+      clearTimeout(timeout);
+    }
+  }
+  return false;
+}
+
+function renderConnectionStatus() {
+  const status = $('#connectionStatus');
+  if (!status) return;
+  status.textContent = state.internetOnline ? 'INTERNET' : 'SEM INTERNET';
+  status.parentElement.classList.toggle('offline', !state.internetOnline);
+  status.parentElement.classList.toggle('online', state.internetOnline);
+  status.title = state.internetOnline
+    ? (state.backendOnline
+      ? 'Internet conectada e núcleo online disponível.'
+      : 'Internet conectada. O servidor da IA não respondeu; as conversas usarão o núcleo local até ele voltar.')
+    : 'Sem acesso à internet. O D.A.R.T.H.Y. continuará no núcleo local e verificará a conexão novamente.';
 }
 
 async function checkConnection(force = false) {
   if (!force && Date.now() - state.connectionCheckedAt < 12000) return state.backendOnline;
   if (state.connectionCheckPromise) return state.connectionCheckPromise;
   state.connectionCheckPromise = (async () => {
-    const status = $('#connectionStatus');
-    if (navigator.onLine === false) {
+    state.internetOnline = await probeInternet();
+    if (!state.internetOnline) {
       state.backendOnline = false;
       state.ttsConfigured = false;
-      if (status) {
-        status.textContent = 'MODO LOCAL';
-        status.title = 'Sem conexão com a internet. O modelo local será usado automaticamente.';
-        status.parentElement.classList.add('offline');
-      }
-      updateVoiceStatus();
-      state.connectionCheckedAt = Date.now();
+      renderConnectionStatus();
       return false;
     }
+
+    // O indicador já fica verde quando a internet funciona, mesmo se o Render estiver dormindo.
+    renderConnectionStatus();
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 6000);
+    const timeout = setTimeout(() => controller.abort(), 75000);
     try {
       const response = await fetch(apiUrl('/api/health'), { cache: 'no-store', signal: controller.signal });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok !== true) throw new Error('server_unavailable');
       state.backendOnline = data.aiConfigured !== false;
       state.ttsConfigured = data.ttsConfigured === true;
-      if (status) {
-        status.textContent = state.backendOnline ? 'ONLINE' : 'MODO LOCAL';
-        status.title = state.backendOnline
-          ? 'Servidor e IA online disponíveis. A conexão será monitorada automaticamente.'
-          : 'Servidor acessível, mas a IA em nuvem não está configurada. Usando o modelo local.';
-        status.parentElement.classList.toggle('offline', !state.backendOnline);
-      }
-      return state.backendOnline;
     } catch {
       state.backendOnline = false;
       state.ttsConfigured = false;
-      if (status) {
-        status.textContent = 'MODO LOCAL';
-        status.title = 'O servidor online está indisponível. O D.A.R.T.H.Y. usará o modelo local automaticamente.';
-        status.parentElement.classList.add('offline');
-      }
-      return false;
     } finally {
       clearTimeout(timeout);
       state.connectionCheckedAt = Date.now();
+      renderConnectionStatus();
       updateVoiceStatus();
     }
+    return state.backendOnline;
   })();
   try { return await state.connectionCheckPromise; }
   finally { state.connectionCheckPromise = null; }
@@ -71,16 +89,9 @@ window.addEventListener('online', () => {
   void checkConnection(true);
 });
 window.addEventListener('offline', () => {
-  state.backendOnline = false;
-  state.ttsConfigured = false;
-  state.connectionCheckedAt = Date.now();
-  const status = $('#connectionStatus');
-  if (status) {
-    status.textContent = 'MODO LOCAL';
-    status.title = 'O Android informou que a conexão caiu. O D.A.R.T.H.Y. mudou para o modo local.';
-    status.parentElement.classList.add('offline');
-  }
-  updateVoiceStatus();
+  // O evento do WebView pode ser impreciso: confirme com uma requisição real.
+  state.connectionCheckedAt = 0;
+  void checkConnection(true);
 });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
@@ -282,14 +293,25 @@ async function send(retry = false) {
     state.webSearch = false;
     const searchButton = $('#webSearchToggle');
     if (searchButton) { searchButton.classList.remove('active'); searchButton.setAttribute('aria-pressed', 'false'); }
-    if (navigator.onLine === false) throw new Error('Sem internet. Mudando para a IA local.');
     if (!state.backendOnline) await checkConnection(true);
     if (!state.backendOnline) throw new Error('Servidor online indisponível. Mudando para a IA local.');
-    const response = await fetch(apiUrl('/api/chat'), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history, search: requestedSearch })
-    });
+    const chatController = new AbortController();
+    state.chatController = chatController;
+    // A primeira requisição também pode acordar o serviço gratuito; dê tempo para a resposta da IA.
+    const chatTimeout = setTimeout(() => chatController.abort(), 60000);
+    let response;
+    try {
+      response = await fetch(apiUrl('/api/chat'), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: history, search: requestedSearch }), signal: chatController.signal
+      });
+    } finally {
+      clearTimeout(chatTimeout);
+      if (state.chatController === chatController) state.chatController = null;
+    }
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) throw new Error(data.error || ('Falha ao conversar (HTTP ' + response.status + ').'));
+    if (typeof data.message !== 'string' || !data.message.trim()) throw new Error('O servidor não retornou uma resposta. Vou tentar o núcleo local.');
     const sources = Array.isArray(data.sources) ? data.sources.filter((source) => {
       try { const url = new URL(source.url); return url.protocol === 'http:' || url.protocol === 'https:'; }
       catch { return false; }
@@ -297,6 +319,11 @@ async function send(retry = false) {
     chat.messages.push({ role: 'assistant', content: String(data.message || ''), sources });
     if ($('#voiceEnabled')?.checked) speak(String(data.message || ''));
   } catch (error) {
+    if (error?.name === 'AbortError' && navigator.onLine !== false) {
+      state.backendOnline = false;
+      state.connectionCheckedAt = 0;
+      void checkConnection(true);
+    }
     let localReply = '';
     const hasAttachments = Boolean(chat.messages.at(-1)?.attachments?.length || window.DarthyAttachments?.hasAttachments?.());
     const lastUserText = String(history.at(-1)?.content || '').trim();
@@ -312,6 +339,7 @@ async function send(retry = false) {
       if ($('#voiceEnabled')?.checked) speak(localReply);
     } else chat.messages.push({ role: 'notice', content: error.message || 'O núcleo online está indisponível. Sua mensagem continua salva.' });
   } finally {
+    state.chatController = null;
     state.sending = false; $('#sendBtn').disabled = false; save(); render();
   }
 }
@@ -332,111 +360,144 @@ function speechText(value) {
     .trim();
 }
 
+function voiceGender(voice) {
+  const id = String(voice?.voiceURI || '') + ' ' + String(voice?.name || '');
+  if (/female|femin|woman|\bmulher\b/i.test(id)) return 'female';
+  if (/male|masc|man|\bhomem\b/i.test(id)) return 'male';
+  return 'unknown';
+}
+
 async function speak(text) {
   if (!text) return;
   const content = speechText(text).slice(0, 4000);
   if (state.currentAudio) { state.currentAudio.pause(); state.currentAudio = null; }
   const nativeTTS = window.Capacitor?.Plugins?.TextToSpeech;
-  const speed = Number($('#voiceSpeed')?.value || 0.92);
-
-  // A voz ElevenLabs só é chamada quando o servidor confirma que a chave está configurada.
-  if (navigator.onLine !== false) {
-    if (Date.now() - state.connectionCheckedAt > 12000) await checkConnection(true);
-    if (state.ttsConfigured) {
-      try {
-        const response = await fetch(apiUrl('/api/tts'), {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: content, speed })
-        });
-        if (!response.ok) throw new Error('Voz neural indisponível (' + response.status + ').');
-        const blob = await response.blob();
-        const audioUrl = URL.createObjectURL(blob);
-        const audio = new Audio(audioUrl);
-        state.currentAudio = audio;
-        audio.onended = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; };
-        audio.onerror = () => { URL.revokeObjectURL(audioUrl); if (state.currentAudio === audio) state.currentAudio = null; };
-        await audio.play();
-        return;
-      } catch (error) { console.warn('Darthy neural voice unavailable; using device voice.', error); }
-    }
-  }
+  const speed = Number($('#voiceSpeed')?.value || 0.96);
+  const gender = $('#voiceGender')?.value || 'male';
 
   if (nativeTTS?.speak) {
     try {
-      const selected = $('#voiceSelect')?.value ?? '';
-      const options = { text: content, lang: 'pt-BR', rate: speed, pitch: 0.92, volume: 1, queueStrategy: 0 };
-      if (selected !== '' && Number.isInteger(Number(selected))) options.voice = Number(selected);
+      const available = state.voices || [];
+      const preferred = available.find((item) => voiceGender(item.voice) === gender);
+      const selected = preferred || available.find((item) => String(item.index) === $('#voiceSelect')?.value);
+      const options = {
+        text: content, lang: 'pt-BR', rate: speed,
+        pitch: preferred ? 1 : (gender === 'female' ? 1.06 : 0.94),
+        volume: 1, queueStrategy: 0
+      };
+      if (selected) options.voice = selected.index;
       await nativeTTS.speak(options);
       return;
     } catch (error) {
-      console.warn('Native Android TTS failed; trying browser fallback.', error);
-      toast('A voz do Android não iniciou. Confira se há um mecanismo de síntese de fala instalado.');
+      console.warn('Google/Android TTS failed; trying browser fallback.', error);
+      toast('A voz do Android não iniciou. Confira se o mecanismo Google e os dados de Português (Brasil) estão instalados.');
     }
   }
   if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
     try {
       window.speechSynthesis.cancel();
+      const choices = window.speechSynthesis.getVoices().filter((voice) => /^pt[-_]br$/i.test(voice.lang));
+      const preferred = choices.find((voice) => voiceGender({ name: voice.name, voiceURI: voice.voiceURI }) === gender);
+      const selectedName = $('#voiceSelect')?.value;
+      const voice = preferred || choices.find((item) => item.name === selectedName) || choices[0];
+      if (!voice) throw new Error('Nenhuma voz pt-BR está instalada.');
       const utterance = new SpeechSynthesisUtterance(content);
-      utterance.lang = 'pt-BR'; utterance.rate = speed; utterance.pitch = 0.92;
-      const selected = $('#voiceSelect')?.value;
-      const voice = state.voices.find((item) => item.name === selected);
-      if (voice) utterance.voice = voice;
+      utterance.lang = 'pt-BR';
+      utterance.rate = speed;
+      utterance.pitch = preferred ? 1 : (gender === 'female' ? 1.06 : 0.94);
+      utterance.voice = voice;
       window.speechSynthesis.speak(utterance);
       return;
     } catch (error) { console.warn('Browser TTS failed.', error); }
   }
-  toast('Nenhuma voz está disponível. Toque em “Configurar voz do Android” para instalar uma voz em português.');
+  toast('Não encontrei uma voz em Português (Brasil). Instale os dados de voz do Google nas configurações do Android.');
 }
+
 async function loadVoices() {
   const select = $('#voiceSelect');
   if (!select) return;
   const previous = localStorage.getItem('darthy.voice.name') || select.value;
   const nativeTTS = window.Capacitor?.Plugins?.TextToSpeech;
+  select.replaceChildren();
+
   if (nativeTTS?.getSupportedVoices) {
     try {
       const result = await nativeTTS.getSupportedVoices();
       const voices = Array.isArray(result?.voices) ? result.voices : [];
-      if (voices.length) {
-        state.voices = voices;
-        const portuguese = voices.map((voice, index) => ({ voice, index })).filter(({voice}) => String(voice.lang || '').toLowerCase().startsWith('pt'));
-        const choices = portuguese.length ? portuguese : voices.map((voice, index) => ({voice,index}));
-        select.replaceChildren();
-        for (const {voice,index} of choices) {
-          const option = document.createElement('option');
-          option.value = String(index);
-          option.textContent = (voice.name || voice.voiceURI || 'Voz do Android') + ' · ' + (voice.lang || 'idioma não informado') + (voice.localService ? ' · offline' : ' · online');
-          select.append(option);
-        }
-        const saved = choices.find(({voice,index}) => String(index) === previous || voice.voiceURI === previous);
-        if (saved) select.value = String(saved.index);
-        return;
+      const choices = voices
+        .map((voice, index) => ({ voice, index }))
+        .filter(({ voice }) => /^pt[-_]br$/i.test(String(voice.lang || '')));
+      state.voices = choices;
+      for (const { voice, index } of choices) {
+        const gender = voiceGender(voice);
+        const genderLabel = gender === 'female' ? ' · feminina' : gender === 'male' ? ' · masculina' : '';
+        const id = String(voice.voiceURI || voice.name || ('voz-' + index));
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = (genderLabel ? (gender === 'female' ? 'Feminina' : 'Masculina') : 'Voz Google') +
+          ' · ' + (voice.localService ? 'offline' : 'online') + ' · ' + id.slice(0, 44);
+        select.append(option);
       }
-    } catch (error) { console.warn('Could not enumerate Android TTS voices.', error); }
-  }
-  if ('speechSynthesis' in window) {
-    state.voices = window.speechSynthesis.getVoices();
-    const choices = state.voices.filter((voice) => voice.lang.toLowerCase().startsWith('pt'));
-    const available = choices.length ? choices : state.voices;
-    select.replaceChildren();
-    for (const voice of available) {
-      const option = document.createElement('option'); option.value = voice.name;
-      option.textContent = voice.name + ' · ' + voice.lang; select.append(option);
+      if (choices.some(({ index }) => String(index) === previous)) select.value = previous;
+    } catch (error) {
+      console.warn('Could not enumerate pt-BR Android TTS voices.', error);
+      state.voices = [];
     }
-    if (available.some((voice) => voice.name === previous)) select.value = previous;
+  } else if ('speechSynthesis' in window) {
+    const choices = window.speechSynthesis.getVoices().filter((voice) => /^pt[-_]br$/i.test(voice.lang));
+    state.voices = choices.map((voice, index) => ({ voice, index: voice.name }));
+    for (const voice of choices) {
+      const option = document.createElement('option');
+      option.value = voice.name;
+      option.textContent = voice.name;
+      select.append(option);
+    }
+    if (choices.some((voice) => voice.name === previous)) select.value = previous;
   }
+
   if (!select.options.length) {
-    const option = document.createElement('option'); option.value = ''; option.textContent = 'Nenhuma voz instalada no Android'; select.append(option);
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = 'Nenhuma voz pt-BR instalada';
+    select.append(option);
+  }
+  const genderSelect = $('#voiceGender');
+  if (genderSelect) {
+    genderSelect.value = localStorage.getItem('darthy.voice.gender') || 'male';
+    genderSelect.onchange = () => localStorage.setItem('darthy.voice.gender', genderSelect.value);
   }
 }
 void loadVoices();
 if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => { if (!window.Capacitor?.Plugins?.TextToSpeech) void loadVoices(); };
 
+const voiceSettingsButton = $('#voiceSettings');
+const voicePanel = $('#voicePanel');
+if (voiceSettingsButton && voicePanel) {
+  voiceSettingsButton.setAttribute('aria-expanded', 'false');
+  voiceSettingsButton.addEventListener('click', async () => {
+    voicePanel.hidden = !voicePanel.hidden;
+    voiceSettingsButton.setAttribute('aria-expanded', String(!voicePanel.hidden));
+    if (!voicePanel.hidden) {
+      await loadVoices();
+      if (navigator.onLine !== false) await checkConnection(true);
+      updateVoiceStatus();
+    }
+  });
+}
+const voiceSpeed = $('#voiceSpeed');
+const voiceSpeedValue = $('#voiceSpeedValue');
+if (voiceSpeed && voiceSpeedValue) {
+  const updateSpeedLabel = () => { voiceSpeedValue.textContent = Number(voiceSpeed.value).toFixed(2) + '×'; };
+  voiceSpeed.addEventListener('input', updateSpeedLabel);
+  updateSpeedLabel();
+}
 const voiceEnabled = $('#voiceEnabled');
 if (voiceEnabled) {
   voiceEnabled.checked = localStorage.getItem('darthy.voice.enabled') !== 'false';
   voiceEnabled.addEventListener('change', () => localStorage.setItem('darthy.voice.enabled', String(voiceEnabled.checked)));
 }
 $('#voiceSelect')?.addEventListener('change', () => localStorage.setItem('darthy.voice.name', $('#voiceSelect').value));
+$('#voiceGender')?.addEventListener('change', () => localStorage.setItem('darthy.voice.gender', $('#voiceGender').value));
 $('#testVoice').onclick = async () => {
   await loadVoices();
   await speak('Olá. Eu sou o D.A.R.T.H.Y. Minha voz está funcionando. Como posso ajudar?');
@@ -447,13 +508,13 @@ $('#installVoice').onclick = async () => {
     try {
       await nativeTTS.openInstall();
       await loadVoices();
-      toast('Configuração de voz aberta. Se instalou uma voz, selecione-a aqui.');
+      toast('Confira se o mecanismo selecionado é Speech Services by Google e instale Português (Brasil) em alta qualidade. Depois, volte e teste.');
     } catch (error) {
       console.warn('Could not open Android TTS installation settings.', error);
       toast('Não consegui abrir as configurações de voz do Android.');
     }
   } else {
-    toast('Abra Configurações do Android → Gerenciamento geral → Texto para fala e instale Português (Brasil).');
+    toast('Android: Configurações → Gerenciamento geral → Texto para fala. Escolha Speech Services by Google e instale Português (Brasil) em alta qualidade.');
   }
 };
 $('#offlineAiButton').onclick = () => {
@@ -463,42 +524,67 @@ $('#offlineAiButton').onclick = () => {
 $('#prepareOfflineAI').onclick = async () => {
   if (!window.DarthyLocalLLM) { toast('O módulo de IA local não foi carregado.'); return; }
   const alreadyPrepared = window.DarthyLocalLLM.isPrepared?.();
+  const alreadyDownloaded = window.DarthyLocalLLM.isDownloaded?.();
   const question = alreadyPrepared
     ? 'Carregar e verificar o modelo local que já está armazenado neste aparelho?'
-    : 'Baixar e preparar a IA local? O modelo usa aproximadamente 483 MB com GPU ou 512 MB no modo CPU. Reserve cerca de 700 MB livres.';
+    : alreadyDownloaded
+      ? 'Os arquivos do modelo já foram baixados. Continuar a preparação sem baixar tudo novamente?'
+      : 'Baixar e preparar a IA local? O perfil Q4 reduz o uso de memória, mas ainda exige espaço livre adicional para os arquivos e a inicialização.';
   if (!confirm(question)) return;
   const button = $('#prepareOfflineAI');
   const progress = $('#offlineAiProgress');
   const status = $('#offlineAiStatus');
   button.disabled = true;
+  button.classList.remove('downloaded');
+  button.textContent = alreadyDownloaded || alreadyPrepared ? 'Preparando…' : 'Baixando…';
   progress.value = Math.max(0, progress.value);
-  status.textContent = alreadyPrepared ? 'Carregando os arquivos já armazenados e inicializando o motor…' : 'Baixando os arquivos do modelo…';
+  status.textContent = alreadyPrepared ? 'Carregando os arquivos armazenados e inicializando o motor…'
+    : alreadyDownloaded ? 'Arquivos baixados. Retomando a inicialização do modelo…'
+    : 'Baixando os arquivos do modelo…';
   try {
     await window.DarthyLocalLLM.prepare((info) => {
       progress.value = Math.min(98, info.percent || 0);
       if (info.status === 'initializing') {
-        status.textContent = 'Download concluído. Inicializando o motor de IA no aparelho…';
+        status.textContent = 'Download concluído. Inicializando o motor de IA com uso reduzido de memória…';
+      } else if (info.status === 'verifying') {
+        status.textContent = 'Motor iniciado. Testando uma resposta curta antes de confirmar que está pronto…';
       } else if (info.status === 'ready') {
         status.textContent = 'Motor iniciado e verificado.';
+      } else if (info.status === 'progress_total' && info.percent >= 94) {
+        status.textContent = 'Arquivos baixados. Preparando o motor no aparelho…';
       } else {
         status.textContent = (info.file ? info.file + ' · ' : '') + (info.percent || 0) + '% baixado';
       }
     });
     progress.value = 100;
-    status.textContent = 'IA local instalada, carregada e pronta para uso offline.';
-    button.textContent = 'IA offline pronta';
-    toast('IA local instalada e pronta neste aparelho.');
+    status.textContent = 'IA local baixada, preparada e pronta para uso offline.';
+    button.textContent = '✓ Baixado';
+    button.classList.add('downloaded');
+    toast('IA local baixada e pronta neste aparelho.');
   } catch (error) {
-    status.textContent = String(error.message || 'Não foi possível preparar o modelo local.');
-    toast('A preparação falhou. O núcleo local leve continua disponível.');
+    status.textContent = window.DarthyLocalLLM.isDownloaded?.()
+      ? 'Arquivos baixados. A inicialização não terminou. Toque em “Baixado” para tentar novamente.'
+      : String(error.message || 'Não foi possível preparar o modelo local.');
+    if (window.DarthyLocalLLM.isDownloaded?.()) {
+      button.textContent = '✓ Baixado';
+      button.classList.add('downloaded');
+    } else {
+      button.textContent = 'Tentar novamente';
+    }
+    toast('A preparação foi interrompida. Os arquivos baixados foram preservados quando possível.');
     console.error('Falha ao preparar a IA local:', error);
   } finally {
     button.disabled = false;
   }
 };
-if (window.DarthyLocalLLM?.isPrepared?.()) {
-  $('#offlineAiStatus').textContent = 'O modelo já está armazenado. Ele será carregado automaticamente quando você enviar a primeira mensagem sem internet.';
-  $('#prepareOfflineAI').textContent = 'Verificar IA offline';
+if (window.DarthyLocalLLM?.isDownloaded?.() || window.DarthyLocalLLM?.isPrepared?.()) {
+  const prepared = window.DarthyLocalLLM.isPrepared?.();
+  $('#offlineAiProgress').value = prepared ? 100 : 94;
+  $('#offlineAiStatus').textContent = prepared
+    ? '✓ O modelo já foi baixado e preparado neste aparelho.'
+    : '✓ Arquivos do modelo baixados. A inicialização ainda precisa ser concluída.';
+  $('#prepareOfflineAI').textContent = '✓ Baixado';
+  $('#prepareOfflineAI').classList.add('downloaded');
 }
 
 function resize() {

@@ -1,7 +1,7 @@
 (() => {
   const MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
   const MODEL_REVISION = '516c8d04add8a80c5228f32102b57953b8d421a9';
-  const MODEL_SIZE_LABEL = 'aproximadamente 483 MB com GPU ou 512 MB no modo CPU';
+  const MODEL_SIZE_LABEL = 'perfil Q4 de menor consumo de memória';
   let generator = null;
   let loading = null;
   let lastProgress = 0;
@@ -34,10 +34,13 @@
       const { pipeline, env } = await import('/vendor/transformers/transformers.bundle.js');
       env.useBrowserCache = true;
       env.useWasmCache = true;
-      env.allowRemoteModels = navigator.onLine !== false;
+      // O sinal navigator.onLine é inconsistente em alguns WebViews Android.
+      // Permita a busca; se estiver realmente offline, o próprio fetch falhará.
+      env.allowRemoteModels = true;
       env.backends.onnx.wasm.wasmPaths = '/vendor/transformers/';
       env.backends.onnx.wasm.numThreads = 1;
-      env.backends.onnx.wasm.proxy = false;
+      // Execute o backend WASM em worker para evitar bloquear a interface do WebView.
+      env.backends.onnx.wasm.proxy = true;
       env.logLevel = 40;
 
       const options = {
@@ -50,38 +53,23 @@
           graphOptimizationLevel: 'basic'
         }
       };
-      let adapter = null;
-      try {
-        if (navigator.gpu?.requestAdapter) {
-          adapter = await navigator.gpu.requestAdapter({ powerPreference: 'low-power' });
-        }
-      } catch (error) {
-        console.warn('WebGPU indisponível; usando CPU/WASM.', error);
-      }
+      // No Galaxy A06, priorizar WASM/Q4 para evitar picos de memória da inicialização WebGPU.
+      onProgress?.({ percent: Math.max(lastProgress, 96), status: 'initializing', file: 'CPU/WASM Q4' });
+      const model = await pipeline('text-generation', MODEL_ID, {
+        ...options, device: 'wasm', dtype: 'q4'
+      });
 
-      const gpuReady = Boolean(adapter?.features?.has?.('shader-f16'));
-      onProgress?.({ percent: Math.max(lastProgress, 96), status: 'initializing', file: gpuReady ? 'GPU' : 'CPU/WASM' });
-      let model;
-      if (gpuReady) {
-        try {
-          model = await pipeline('text-generation', MODEL_ID, {
-            ...options, device: 'webgpu', dtype: 'q4f16'
-          });
-        } catch (error) {
-          console.warn('Falha ao inicializar na GPU; tentando o perfil compatível CPU/WASM.', error);
-          onProgress?.({ percent: 96, status: 'initializing', file: 'CPU/WASM' });
-          model = await pipeline('text-generation', MODEL_ID, {
-            ...options, device: 'wasm', dtype: 'q8'
-          });
-        }
-      } else {
-        model = await pipeline('text-generation', MODEL_ID, {
-          ...options, device: 'wasm', dtype: 'q8'
-        });
-      }
+      // Execute one tiny inference before declaring the model ready. This catches
+      // memory/runtime failures that otherwise appear on the user's first message.
+      onProgress?.({ percent: 98, status: 'verifying', file: 'teste de resposta' });
+      await model([{ role: 'user', content: 'Responda apenas OK.' }], {
+        max_new_tokens: 1,
+        do_sample: false
+      });
 
       generator = model;
       localStorage.setItem('darthy.local.model.prepared', 'true');
+      localStorage.setItem('darthy.local.model.downloaded', 'true');
       lastProgress = 100;
       try { await navigator.storage?.persist?.(); } catch {}
       onProgress?.({ percent: 100, status: 'ready' });
@@ -135,6 +123,7 @@
     prepare,
     reply,
     isReady: () => Boolean(generator),
-    isPrepared: () => localStorage.getItem('darthy.local.model.prepared') === 'true'
+    isPrepared: () => localStorage.getItem('darthy.local.model.prepared') === 'true',
+    isDownloaded: () => localStorage.getItem('darthy.local.model.prepared') === 'true'
   };
 })();
