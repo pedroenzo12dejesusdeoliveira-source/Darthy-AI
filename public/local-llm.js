@@ -34,10 +34,10 @@
       const { pipeline, env } = await import('/vendor/transformers/transformers.bundle.js');
       env.useBrowserCache = true;
       env.useWasmCache = true;
-      env.allowRemoteModels = navigator.onLine !== false;
+      // O sinal navigator.onLine é inconsistente em alguns WebViews Android.\n      // Permita a busca; se estiver realmente offline, o próprio fetch falhará.\n      env.allowRemoteModels = true;
       env.backends.onnx.wasm.wasmPaths = '/vendor/transformers/';
       env.backends.onnx.wasm.numThreads = 1;
-      env.backends.onnx.wasm.proxy = false;
+      // Execute o backend WASM em worker para evitar bloquear a interface do WebView.\n      env.backends.onnx.wasm.proxy = true;
       env.logLevel = 40;
 
       const options = {
@@ -71,7 +71,7 @@
           console.warn('Falha ao inicializar na GPU; tentando o perfil compatível CPU/WASM.', error);
           onProgress?.({ percent: 96, status: 'initializing', file: 'CPU/WASM' });
           model = await pipeline('text-generation', MODEL_ID, {
-            ...options, device: 'wasm', dtype: 'q8'
+            ...options, device: 'wasm', dtype: 'q4'
           });
         }
       } else {
@@ -143,6 +143,6 @@
     prepare,
     reply,
     isReady: () => Boolean(generator),
-    isPrepared: () => localStorage.getItem('darthy.local.model.prepared') === 'true'
+    isPrepared: () => localStorage.getItem('darthy.local.model.prepared') === 'true',\n    isDownloaded: () => localStorage.getItem('darthy.local.model.downloaded') === 'true' || localStorage.getItem('darthy.local.model.prepared') === 'true'
   };
 })();
