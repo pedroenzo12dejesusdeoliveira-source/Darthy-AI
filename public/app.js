@@ -330,8 +330,6 @@ async function send(retry = false) {
     const isLocalNoteCommand = /^(?:lembre-se que|lembre que|guarde que|anote que|o que voce lembra|minhas memorias|o que eu pedi para lembrar|esqueca|apague da memoria|remova da memoria)/i.test(lastUserText.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
     if (isLocalNoteCommand || hasAttachments) {
       localReply = window.DarthyOffline?.reply(history, { hasAttachments }) || '';
-    } else if (window.DarthyLocalLLM && (window.DarthyLocalLLM.isPrepared?.() || navigator.onLine === false)) {
-      try { localReply = await window.DarthyLocalLLM.reply(history); } catch { /* Usa o núcleo local leve como fallback. */ }
     }
     if (!localReply) localReply = window.DarthyOffline?.reply(history, { hasAttachments }) || '';
     if (localReply) {
@@ -517,76 +515,6 @@ $('#installVoice').onclick = async () => {
     toast('Android: Configurações → Gerenciamento geral → Texto para fala. Escolha Speech Services by Google e instale Português (Brasil) em alta qualidade.');
   }
 };
-$('#offlineAiButton').onclick = () => {
-  const panel = $('#offlineAiPanel');
-  panel.hidden = !panel.hidden;
-};
-$('#prepareOfflineAI').onclick = async () => {
-  if (!window.DarthyLocalLLM) { toast('O módulo de IA local não foi carregado.'); return; }
-  const alreadyPrepared = window.DarthyLocalLLM.isPrepared?.();
-  const alreadyDownloaded = window.DarthyLocalLLM.isDownloaded?.();
-  const question = alreadyPrepared
-    ? 'Carregar e verificar o modelo local que já está armazenado neste aparelho?'
-    : alreadyDownloaded
-      ? 'Os arquivos do modelo já foram baixados. Continuar a preparação sem baixar tudo novamente?'
-      : 'Baixar e preparar a IA local? O perfil Q4 reduz o uso de memória, mas ainda exige espaço livre adicional para os arquivos e a inicialização.';
-  if (!confirm(question)) return;
-  const button = $('#prepareOfflineAI');
-  const progress = $('#offlineAiProgress');
-  const status = $('#offlineAiStatus');
-  button.disabled = true;
-  button.classList.remove('downloaded');
-  button.textContent = alreadyDownloaded || alreadyPrepared ? 'Preparando…' : 'Baixando…';
-  progress.value = Math.max(0, progress.value);
-  status.textContent = alreadyPrepared ? 'Carregando os arquivos armazenados e inicializando o motor…'
-    : alreadyDownloaded ? 'Arquivos baixados. Retomando a inicialização do modelo…'
-    : 'Baixando os arquivos do modelo…';
-  try {
-    await window.DarthyLocalLLM.prepare((info) => {
-      progress.value = Math.min(98, info.percent || 0);
-      if (info.status === 'initializing') {
-        status.textContent = 'Download concluído. Inicializando o motor de IA com uso reduzido de memória…';
-      } else if (info.status === 'verifying') {
-        status.textContent = 'Motor iniciado. Testando uma resposta curta antes de confirmar que está pronto…';
-      } else if (info.status === 'ready') {
-        status.textContent = 'Motor iniciado e verificado.';
-      } else if (info.status === 'progress_total' && info.percent >= 94) {
-        status.textContent = 'Arquivos baixados. Preparando o motor no aparelho…';
-      } else {
-        status.textContent = (info.file ? info.file + ' · ' : '') + (info.percent || 0) + '% baixado';
-      }
-    });
-    progress.value = 100;
-    status.textContent = 'IA local baixada, preparada e pronta para uso offline.';
-    button.textContent = '✓ Baixado';
-    button.classList.add('downloaded');
-    toast('IA local baixada e pronta neste aparelho.');
-  } catch (error) {
-    status.textContent = window.DarthyLocalLLM.isDownloaded?.()
-      ? 'Arquivos baixados. A inicialização não terminou. Toque em “Baixado” para tentar novamente.'
-      : String(error.message || 'Não foi possível preparar o modelo local.');
-    if (window.DarthyLocalLLM.isDownloaded?.()) {
-      button.textContent = '✓ Baixado';
-      button.classList.add('downloaded');
-    } else {
-      button.textContent = 'Tentar novamente';
-    }
-    toast('A preparação foi interrompida. Os arquivos baixados foram preservados quando possível.');
-    console.error('Falha ao preparar a IA local:', error);
-  } finally {
-    button.disabled = false;
-  }
-};
-if (window.DarthyLocalLLM?.isDownloaded?.() || window.DarthyLocalLLM?.isPrepared?.()) {
-  const prepared = window.DarthyLocalLLM.isPrepared?.();
-  $('#offlineAiProgress').value = prepared ? 100 : 94;
-  $('#offlineAiStatus').textContent = prepared
-    ? '✓ O modelo já foi baixado e preparado neste aparelho.'
-    : '✓ Arquivos do modelo baixados. A inicialização ainda precisa ser concluída.';
-  $('#prepareOfflineAI').textContent = '✓ Baixado';
-  $('#prepareOfflineAI').classList.add('downloaded');
-}
-
 function resize() {
   const textarea = $('#messageInput'); textarea.style.height = 'auto';
   textarea.style.height = Math.min(textarea.scrollHeight, 140) + 'px';
