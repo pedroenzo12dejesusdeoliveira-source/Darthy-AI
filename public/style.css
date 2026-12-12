@@ -146,3 +146,9 @@ dialog input{width:100%;padding:13px;border-radius:10px;border:1px solid #34516b
 
 .offline-ai-panel button.downloaded{background:#123d2a;border:1px solid #2fbd72;color:#b8ffd4;font-weight:700;box-shadow:0 0 0 1px rgba(47,189,114,.15) inset}
 .offline-ai-panel button.downloaded:disabled{opacity:.85}
+
+/* Indicador de internet independente da disponibilidade do servidor da IA. */
+.status.online i{background:#35d07f;box-shadow:0 0 10px rgba(53,208,127,.65)}
+.status.online span{color:#65e6a0}
+.status.offline i{background:#e7a94b;box-shadow:0 0 10px rgba(231,169,75,.55)}
+.status.offline span{color:#f0bd70}
