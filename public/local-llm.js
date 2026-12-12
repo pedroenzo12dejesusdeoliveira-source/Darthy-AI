@@ -53,10 +53,10 @@
           graphOptimizationLevel: 'basic'
         }
       };
-      // No Galaxy A06, priorizar WASM/Q4 para evitar picos de memória da inicialização WebGPU.
+      // No Galaxy A06, priorizar WASM/Q4F16 para reduzir o download e evitar picos de memória da inicialização WebGPU.
       onProgress?.({ percent: Math.max(lastProgress, 96), status: 'initializing', file: 'CPU/WASM Q4' });
       const model = await pipeline('text-generation', MODEL_ID, {
-        ...options, device: 'wasm', dtype: 'q4'
+        ...options, device: 'wasm', dtype: 'q4f16'
       });
 
       // Execute one tiny inference before declaring the model ready. This catches
