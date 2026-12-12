@@ -115,15 +115,6 @@ dialog input{width:100%;padding:13px;border-radius:10px;border:1px solid #34516b
 .mode-tag{display:block;width:max-content;margin:6px 0 0 42px;padding:3px 8px;border:1px solid #45617a;border-radius:20px;color:#a8c5d9;font-size:9px;letter-spacing:.8px;background:#101d2b}
 .status.offline i{background:#e7b45b;box-shadow:0 0 10px #e7b45b}.status.offline span{color:#e7c27f}
 
-.offline-ai-btn{background:transparent;border:1px solid #29435e;color:#9feeff;border-radius:10px;width:36px;height:36px;font-size:18px;cursor:pointer}
-.offline-ai-panel{position:absolute;right:108px;top:60px;width:min(340px,calc(100vw - 28px));padding:16px;display:grid;gap:10px;background:#101d30;border:1px solid #34516b;border-radius:14px;box-shadow:0 16px 45px #000b;z-index:13;color:#dcecff}
-.offline-ai-panel[hidden]{display:none}
-.offline-ai-panel strong{color:#9feeff}
-.offline-ai-panel p,.offline-ai-panel small{font-size:11px;color:#a9bfd4;line-height:1.45;margin:0}
-.offline-ai-panel button{padding:10px;border:1px solid #3d647e;border-radius:9px;background:#142b42;color:#c8f8ff;cursor:pointer}
-.offline-ai-panel button:disabled{opacity:.5}
-.offline-ai-panel progress{width:100%;height:8px;accent-color:#62dff2}
-@media(max-width:760px){.offline-ai-panel{right:8px;top:60px}}
 
 
 /* Pequeno afastamento visual para telas compactas, sem reduzir a legibilidade. */
@@ -140,12 +131,9 @@ dialog input{width:100%;padding:13px;border-radius:10px;border:1px solid #34516b
   .brand small{font-size:7px;letter-spacing:1px}
   .status{font-size:8px;letter-spacing:.5px;gap:4px;white-space:nowrap;flex:0 0 auto}
   .status i{width:6px;height:6px}
-  .offline-ai-btn,.weather-btn,.voice-settings-btn{width:30px;height:30px;flex:0 0 30px;font-size:16px}
 }
 
 
-.offline-ai-panel button.downloaded{background:#123d2a;border:1px solid #2fbd72;color:#b8ffd4;font-weight:700;box-shadow:0 0 0 1px rgba(47,189,114,.15) inset}
-.offline-ai-panel button.downloaded:disabled{opacity:.85}
 
 /* Indicador de internet independente da disponibilidade do servidor da IA. */
 .status.online i{background:#35d07f;box-shadow:0 0 10px rgba(53,208,127,.65)}
