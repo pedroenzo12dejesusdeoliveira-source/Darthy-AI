@@ -53,35 +53,11 @@
           graphOptimizationLevel: 'basic'
         }
       };
-      let adapter = null;
-      try {
-        if (navigator.gpu?.requestAdapter) {
-          adapter = await navigator.gpu.requestAdapter({ powerPreference: 'low-power' });
-        }
-      } catch (error) {
-        console.warn('WebGPU indisponível; usando CPU/WASM.', error);
-      }
-
-      const gpuReady = false; // Galaxy A06: priorizar WASM/Q4 estável e evitar pico de memória WebGPU.
-      onProgress?.({ percent: Math.max(lastProgress, 96), status: 'initializing', file: gpuReady ? 'GPU' : 'CPU/WASM' });
-      let model;
-      if (gpuReady) {
-        try {
-          model = await pipeline('text-generation', MODEL_ID, {
-            ...options, device: 'webgpu', dtype: 'q4f16'
-          });
-        } catch (error) {
-          console.warn('Falha ao inicializar na GPU; tentando o perfil compatível CPU/WASM.', error);
-          onProgress?.({ percent: 96, status: 'initializing', file: 'CPU/WASM' });
-          model = await pipeline('text-generation', MODEL_ID, {
-            ...options, device: 'wasm', dtype: 'q4'
-          });
-        }
-      } else {
-        model = await pipeline('text-generation', MODEL_ID, {
-          ...options, device: 'wasm', dtype: 'q4'
-        });
-      }
+      // No Galaxy A06, priorizar WASM/Q4 para evitar picos de memória da inicialização WebGPU.
+      onProgress?.({ percent: Math.max(lastProgress, 96), status: 'initializing', file: 'CPU/WASM Q4' });
+      const model = await pipeline('text-generation', MODEL_ID, {
+        ...options, device: 'wasm', dtype: 'q4'
+      });
 
       // Execute one tiny inference before declaring the model ready. This catches
       // memory/runtime failures that otherwise appear on the user's first message.
