@@ -8,10 +8,11 @@ const source = await readFile(new URL('../public/local-llm.js', import.meta.url)
 function createHarness({ online = true, prepared = false, fail = false, failGpu = false, failWarmup = false, gpu = false } = {}) {
   const store = new Map();
   if (prepared) store.set('darthy.local.model.prepared', 'true');
-  const stats = { pipelineCalls: [], allowRemote: null, wasmProxy: null, fail, failGpu, failWarmup };
+  const stats = { pipelineCalls: [], dtypes: [], allowRemote: null, wasmProxy: null, fail, failGpu, failWarmup };
   const replacement = `const { pipeline, env } = await Promise.resolve({
     pipeline: async (_task, _model, options) => {
       stats.pipelineCalls.push(options.device || 'default');
+      stats.dtypes.push(options.dtype || null);
       stats.allowRemote = env.allowRemoteModels;
       stats.wasmProxy = env.backends.onnx.wasm.proxy;
       options.progress_callback?.({ status: 'progress', progress: 100, file: 'model.onnx' });
@@ -63,10 +64,11 @@ test('offline model only reports 100% after initialization and warmup inference'
   assert.equal(progress.at(-1).status, 'ready');
 });
 
-test('CPU/WASM uses the Q4 low-memory profile', async () => {
+test('CPU/WASM uses the smaller Q4F16 low-memory profile', async () => {
   const { api, stats } = createHarness();
   await api.prepare();
   assert.deepEqual(stats.pipelineCalls, ['wasm']);
+  assert.deepEqual(stats.dtypes, ['q4f16']);
 });
 
 test('offline model returns generated assistant text', async () => {
@@ -80,6 +82,7 @@ test('offline model reuses an initialized runtime', async () => {
   await api.prepare();
   await api.prepare();
   assert.equal(stats.pipelineCalls.length, 1);
+  assert.deepEqual(stats.dtypes, ['q4f16']);
 });
 
 test('offline model attempts recovery from cache without the prepared marker', async () => {
@@ -111,5 +114,6 @@ test('low-memory Android profile skips WebGPU and uses CPU/WASM Q4', async () =>
   const { api, stats } = createHarness({ gpu: true, failGpu: true });
   await api.prepare();
   assert.deepEqual(stats.pipelineCalls, ['wasm']);
+  assert.deepEqual(stats.dtypes, ['q4f16']);
   assert.equal(api.isReady(), true);
 });
