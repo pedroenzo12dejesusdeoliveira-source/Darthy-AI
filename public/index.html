@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#080d18">
-  <meta name="description" content="D.A.R.T.H.Y. - assistente pessoal online e com núcleo local offline">
+  <meta name="description" content="D.A.R.T.H.Y. - assistente pessoal com IA online e pesquisa na web">
   <meta name="darthy-api-base" content="https://darthy-ai-preview.onrender.com">
   <title>D.A.R.T.H.Y. | Assistente</title>
   <link rel="stylesheet" href="style.css">
@@ -15,15 +15,7 @@
       <button class="icon-btn menu-btn" id="menuToggle" aria-label="Abrir conversas">☰</button>
       <div class="brand"><span class="brand-mark">D</span><div><strong>D.A.R.T.H.Y.</strong><small>ASSISTENTE PESSOAL</small></div></div>
       <div class="status"><i></i><span id="connectionStatus">CONECTANDO</span></div>
-      <button class="offline-ai-btn" id="offlineAiButton" type="button" aria-label="Configurar IA offline" title="IA local no aparelho">◉</button>
       <button class="weather-btn" id="weatherButton" type="button" aria-label="Consultar clima e hora local" title="Clima e hora local">☀</button>
-      <section class="offline-ai-panel" id="offlineAiPanel" hidden aria-label="IA offline no aparelho">
-        <strong>IA local no aparelho</strong>
-        <p>Baixe uma vez para conversar com um modelo local mesmo sem internet. Reserve cerca de 650 MB livres.</p>
-        <button id="prepareOfflineAI" type="button">Baixar e preparar modelo offline · perfil Q4</button>
-        <progress id="offlineAiProgress" max="100" value="0"></progress>
-        <small id="offlineAiStatus">Ainda não preparado. O download só começa quando você tocar no botão.</small>
-      </section>
       <section class="weather-panel" id="weatherPanel" hidden aria-label="Clima e previsão do tempo"><strong>Clima da sua região</strong><div id="weatherContent"><p>Toque para consultar.</p></div><button id="weatherClose" type="button" aria-label="Fechar clima">Fechar</button></section>
       <button class="voice-settings-btn" id="voiceSettings" type="button" aria-label="Configurações de voz" title="Configurações de voz">♫</button>
       <section class="voice-panel" id="voicePanel" hidden aria-label="Configurações de voz">
@@ -53,7 +45,7 @@
     <main class="main" id="main">
       <section class="welcome" id="welcome">
         <div class="orb-wrap"><div class="orb-halo"></div><div class="orb"><div class="orb-core"></div></div><div class="orb-ring ring-one"></div><div class="orb-ring ring-two"></div></div>
-        <div class="eyebrow">NÚCLEO HÍBRIDO · ONLINE E OFFLINE</div>
+        <div class="eyebrow">IA ONLINE · PESQUISA NA WEB</div>
         <h1>Olá<span id="helloName"></span>. O que vamos fazer hoje?</h1>
         <p class="intro">Sou o D.A.R.T.H.Y. Posso ajudar você a aprender, criar ideias, resolver problemas ou simplesmente conversar. Escreva ou envie sua voz.</p>
         <div class="suggestions">
@@ -89,7 +81,6 @@
   </dialog>
   <div class="toast" id="toast"></div>
   <script src="offline-engine.js"></script>
-  <script src="local-llm.js"></script>
   <script src="app.js"></script>
   <script>if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script>
   <script src="multimodal.js"></script>
