@@ -1,7 +1,7 @@
 (() => {
   const MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
   const MODEL_REVISION = '516c8d04add8a80c5228f32102b57953b8d421a9';
-  const MODEL_SIZE_LABEL = 'perfil Q4 de menor consumo de memória';
+  const MODEL_SIZE_LABEL = 'perfil Q4F16 · aproximadamente 483 MB de pesos';
   let generator = null;
   let loading = null;
   let lastProgress = 0;
@@ -54,7 +54,7 @@
         }
       };
       // No Galaxy A06, priorizar WASM/Q4F16 para reduzir o download e evitar picos de memória da inicialização WebGPU.
-      onProgress?.({ percent: Math.max(lastProgress, 96), status: 'initializing', file: 'CPU/WASM Q4' });
+      onProgress?.({ percent: Math.max(lastProgress, 96), status: 'initializing', file: 'CPU/WASM Q4F16' });
       const model = await pipeline('text-generation', MODEL_ID, {
         ...options, device: 'wasm', dtype: 'q4f16'
       });
