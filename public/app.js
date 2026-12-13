@@ -212,16 +212,37 @@ function loadVoices() {
   const select = $('#voiceSelect'); if (!select) return;
   const previous = localStorage.getItem('darthy.voice.name') || select.value;
   select.replaceChildren();
-  const available = state.voices.filter((voice) => voice.lang.toLowerCase().startsWith('pt'));
-  const choices = available.length ? available : state.voices;
-  for (const voice of choices) {
-    const option = document.createElement('option'); option.value = voice.name;
-    option.textContent = voice.name + ' · ' + voice.lang; select.append(option);
+
+  // O D.A.R.T.H.Y. oferece somente vozes em português brasileiro.
+  // Nunca recorrer a pt-PT nem a vozes de outros idiomas como fallback.
+  const choices = state.voices.filter((voice) =>
+    /^pt[-_]br$/i.test(String(voice.lang || '').trim())
+  );
+
+  if (!choices.length) {
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = 'Nenhuma voz pt-BR disponível no dispositivo';
+    option.disabled = true;
+    option.selected = true;
+    select.append(option);
+    select.disabled = true;
+    return;
   }
-  if (choices.some((voice) => voice.name === previous)) select.value = previous;
-  else {
-    const likelyMale = choices.find((voice) => /male|mascul|daniel|jorge|antonio|antônio|ricardo|carlos/i.test(voice.name));
-    if (likelyMale) select.value = likelyMale.name;
+
+  select.disabled = false;
+  for (const voice of choices) {
+    const option = document.createElement('option');
+    option.value = voice.name;
+    option.textContent = voice.name + ' · Português (Brasil)';
+    select.append(option);
+  }
+
+  if (choices.some((voice) => voice.name === previous)) {
+    select.value = previous;
+  } else {
+    // Mantém a primeira voz brasileira fornecida pelo mecanismo do Android.
+    select.value = choices[0].name;
   }
 }
 if ('speechSynthesis' in window) {
