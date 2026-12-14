@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [main, feature/android-native-foundation, feature/multimodal-attachments-camera, fix/a06-offline-voice-hybrid-ui]
+    branches: [main, feature/android-native-foundation, feature/multimodal-attachments-camera, fix/a06-offline-voice-hybrid-ui, feature/android-universal-download]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build-android:
-    name: Build D.A.R.T.H.Y. Android APK
+    name: Build D.A.R.T.H.Y. Universal Android APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -70,17 +70,17 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Configure Android permissions
+      - name: Configure Android permissions and universal ABIs
         run: node scripts/prepare-android.mjs
 
       - name: Sync web application
         run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Build universal debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Verify APK package, SDK and signature
+      - name: Verify APK package, SDK, signature and native ABIs
         run: |
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
@@ -89,14 +89,19 @@ jobs:
           "$AAPT" dump badging "$APK" | grep -q "package: name='com.pedroenzo.darthy'"
           "$AAPT" dump badging "$APK" | grep -q "sdkVersion:'24'"
           "$AAPT" dump badging "$APK" | grep -q "targetSdkVersion:'36'"
-          sha256sum "$APK" | tee "$APK.sha256"
+          unzip -Z1 "$APK" | grep -E '^lib/(arm64-v8a|armeabi-v7a|x86_64|x86)/' | sort -u | tee /tmp/darthy-abis.txt
+          grep -q '^lib/arm64-v8a/' /tmp/darthy-abis.txt
+          mkdir -p dist
+          cp "$APK" dist/Darthy-Android-Universal.apk
+          sha256sum dist/Darthy-Android-Universal.apk | tee dist/Darthy-Android-Universal.apk.sha256
+          cat /tmp/darthy-abis.txt
 
-      - name: Upload APK artifact
+      - name: Upload universal APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: darthy-android-arm64-v8a-debug
+          name: Darthy-Android-Universal
           path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            android/app/build/outputs/apk/debug/app-debug.apk.sha256
+            dist/Darthy-Android-Universal.apk
+            dist/Darthy-Android-Universal.apk.sha256
           if-no-files-found: error
           retention-days: 30
