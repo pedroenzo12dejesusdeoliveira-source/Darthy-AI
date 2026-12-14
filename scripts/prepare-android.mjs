@@ -11,6 +11,7 @@ try {
 
 const permissions = [
   "android.permission.INTERNET",
+  "android.permission.ACCESS_NETWORK_STATE",
   "android.permission.RECORD_AUDIO",
   "android.permission.ACCESS_COARSE_LOCATION",
   "android.permission.ACCESS_FINE_LOCATION"
@@ -26,4 +27,12 @@ for (const permission of permissions) {
 }
 
 await writeFile(manifestPath, manifest);
-console.log("Permissões Android necessárias adicionadas ao manifesto.");
+
+// Do not set abiFilters: Gradle packages all ABIs supplied by native dependencies.
+const appGradlePath = "android/app/build.gradle";
+const appGradle = await readFile(appGradlePath, "utf8");
+if (/abiFilters/.test(appGradle)) {
+  throw new Error("abiFilters encontrado no Gradle. Remova a restrição para gerar o APK universal.");
+}
+
+console.log("Permissões de rede/voz/localização configuradas; sem restrição de ABI para gerar APK Android universal.");
