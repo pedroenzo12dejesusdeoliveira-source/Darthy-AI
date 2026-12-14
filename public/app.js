@@ -54,15 +54,28 @@ function render() {
       speakButton.textContent = '🔊 Ouvir'; speakButton.setAttribute('aria-label', 'Ouvir resposta do D.A.R.T.H.Y.');
       speakButton.onclick = () => speak(message.content); wrap.append(speakButton);
     }
+    if (message.role === 'assistant' && message.research && message.research.status !== 'not_requested') {
+      const statusLabels = { ok: 'Pesquisa concluída', partial: 'Pesquisa parcial', unavailable: 'Pesquisa indisponível' };
+      const meta = document.createElement('div'); meta.className = 'research-meta';
+      const checkedAt = message.research.retrievedAt ? new Date(message.research.retrievedAt) : null;
+      const dateLabel = checkedAt && !Number.isNaN(checkedAt.getTime()) ? checkedAt.toLocaleString('pt-BR') : '';
+      meta.textContent = [statusLabels[message.research.status] || 'Status da pesquisa', dateLabel].filter(Boolean).join(' · ');
+      wrap.append(meta);
+    }
     if (message.role === 'assistant' && Array.isArray(message.sources) && message.sources.length) {
       const sourceBox = document.createElement('div'); sourceBox.className = 'sources';
-      const heading = document.createElement('span'); heading.textContent = 'Fontes auxiliares'; sourceBox.append(heading);
+      const heading = document.createElement('span'); heading.textContent = 'Resultados de pesquisa'; sourceBox.append(heading);
       for (const source of message.sources.slice(0, 5)) {
         try {
           const url = new URL(source.url);
           if (url.protocol !== 'http:' && url.protocol !== 'https:') continue;
+          const item = document.createElement('div'); item.className = 'source-item';
           const link = document.createElement('a'); link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer';
-          link.textContent = source.title || url.hostname; link.title = [source.provider, source.type, source.published].filter(Boolean).join(' · '); sourceBox.append(link);
+          link.textContent = source.title || url.hostname; link.title = [source.provider, source.type, source.published].filter(Boolean).join(' · ');
+          item.append(link);
+          const details = document.createElement('small');
+          details.textContent = [source.type, source.provider, source.published].filter(Boolean).join(' · ');
+          item.append(details); sourceBox.append(item);
         } catch { /* URL inválida, ignorada. */ }
       }
       if (sourceBox.querySelector('a')) wrap.append(sourceBox);
@@ -184,7 +197,7 @@ async function send(retry = false) {
       try { const url = new URL(source.url); return url.protocol === 'http:' || url.protocol === 'https:'; }
       catch { return false; }
     }).slice(0, 5) : [];
-    chat.messages.push({ role: 'assistant', content: String(data.message || ''), sources });
+    chat.messages.push({ role: 'assistant', content: String(data.message || ''), sources, research: data.research && typeof data.research === 'object' ? data.research : null });
     if ($('#voiceEnabled')?.checked) speak(String(data.message || ''));
   } catch (error) {
     chat.messages.push({ role: 'notice', content: error.message || 'Não consegui conectar ao núcleo de IA. Sua mensagem continua salva.' });
