@@ -16,7 +16,7 @@ A Release deve conter o APK Android universal assinado e seu SHA-256. O link de 
 - Histórico de conversas salvo localmente no navegador.
 - Leitura de respostas em voz alta e ditado, conforme suporte do dispositivo.
 - Consulta opcional de clima e hora local com permissão de localização.
-- Pesquisa multifonte em preparação: busca geral na web (Brave, quando configurada) e Wikipédia via API Wikimedia.
+- Pesquisa multifonte em preparação: contexto web extraído para IA (Brave LLM Context, quando configurado) e Wikipédia via API Wikimedia.
 - Fontes apresentadas com título, URL, provedor e classificação aproximada do tipo de fonte.
 
 ## Pesquisa e confiabilidade
