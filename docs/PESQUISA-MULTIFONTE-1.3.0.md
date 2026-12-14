@@ -38,8 +38,8 @@ Implementar pesquisa online no servidor, acionada automaticamente quando a pergu
 ## Política de evidência
 Cada resultado deve incluir:
 - título, URL canônica, domínio, provedor, data de publicação/atualização quando disponível;
-- tipo de fonte: primária institucional, artigo científico, documentação técnica, jornalismo, enciclopédia, publicação social ou não classificada;
-- data da consulta e eventual limitação.
+- tipo de fonte aproximado: institucional, científica, jornalismo, enciclopédia, publicação social ou web não classificada;
+- data/hora da consulta (`retrievedAt`) e eventual limitação.
 
 Classificação não é selo de verdade. Um post viral é evidência de que alguém publicou algo, não de que o conteúdo é verdadeiro. Publicações sociais servem para tendências, relatos, opiniões e pistas; alegações factuais importantes precisam de confirmação em fontes primárias ou independentes.
 
