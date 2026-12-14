@@ -8,13 +8,16 @@ O pipeline de testes publica somente um artefato temporário do Actions. Uma Rel
 Quando um tag `v*` é enviado e os segredos estão configurados, o workflow cria uma Release em rascunho, anexando o APK universal assinado e seu SHA-256. O rascunho precisa ser revisado e publicado pelo proprietário.
 
 ## iPhone
-Não existe APK para iPhone. A opção desta etapa é uma Progressive Web App (PWA), aberta no Safari e adicionada à Tela de Início:
+Não existe APK para iPhone. A opção desta etapa é uma Progressive Web App (PWA), com ícone PNG de 180×180 para a Tela de Início, aberta no Safari e adicionada à Tela de Início:
 1. Abra https://darthy-ai-preview.onrender.com no Safari.
 2. Toque em Compartilhar.
 3. Escolha Adicionar à Tela de Início.
 4. Ative Abrir como App, se a opção aparecer, e confirme.
 
-Isso instala um atalho com apresentação de aplicativo. Não é um IPA nativo nem substitui uma publicação futura na App Store/TestFlight.
+Isso instala um atalho com apresentação de aplicativo. O ícone e os metadados da PWA são preparados no projeto, mas a instalação ainda depende de o endereço público estar atualizado e servido por HTTPS. Não é um IPA nativo nem substitui uma publicação futura na App Store/TestFlight.
 
 ## Navegador
 O acesso web continua disponível em https://darthy-ai-preview.onrender.com. O cache offline guarda apenas a interface; IA e pesquisa precisam de internet.
+
+## Links na GitHub Release
+Quando a chave de assinatura de produção estiver configurada e um tag de versão for criado, o workflow prepara uma Release em rascunho com o APK universal assinado e seu SHA-256. O texto da Release apresenta primeiro Android, depois a PWA para iPhone e, por último, o acesso pelo navegador. A Release permanece como rascunho até revisão e publicação manual.
