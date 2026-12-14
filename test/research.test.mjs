@@ -20,6 +20,7 @@ test('research uses Wikipedia as an encyclopedia fallback when general web searc
   try {
     const result = await researchWeb('curiosidade');
     assert.equal(result.status, 'partial');
+    assert.ok(Number.isFinite(Date.parse(result.retrievedAt)));
     assert.equal(result.sources.length, 1);
     assert.equal(result.sources[0].type, 'enciclopedia');
     assert.equal(result.providers.find((item) => item.provider === 'brave_llm_context_web').status, 'not_configured');
