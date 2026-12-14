@@ -1,0 +1,156 @@
+name: D.A.R.T.H.Y. Android Universal APK
+
+on:
+  push:
+    branches:
+      - work/1.3.0-research-universal-mobile
+    tags:
+      - 'v*'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Build and verify Android universal APK
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_SIGNING_CONFIGURED: ${{ secrets.DARTHY_ANDROID_KEYSTORE_BASE64 != '' && secrets.DARTHY_KEYSTORE_PASSWORD != '' && secrets.DARTHY_KEY_ALIAS != '' && secrets.DARTHY_KEY_PASSWORD != '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Android SDK packages
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Android SDK manager not found in $SDK_ROOT"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Install Capacitor toolchain
+        run: |
+          npm install --no-save --package-lock=false \
+            @capacitor/core@9.1.1 \
+            @capacitor/cli@9.1.1 \
+            @capacitor/android@9.1.1
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Configure Android permissions and universal ABIs
+        run: node scripts/prepare-android.mjs
+
+      - name: Sync web application
+        run: npx cap sync android
+
+      - name: Build universal debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Verify debug APK and prepare test artifact
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$AAPT" dump badging "$APK" | grep -q "package: name='com.pedroenzo.darthy'"
+          unzip -t "$APK"
+          NATIVE_LIBS="$(unzip -Z1 "$APK" | grep -E '^lib/[^/]+/[^/]+\.so$' || true)"
+          if [ -z "$NATIVE_LIBS" ]; then
+            echo "No native .so libraries: APK is ABI-neutral and does not exclude Android CPU architectures."
+          else
+            printf '%s\n' "$NATIVE_LIBS"
+            printf '%s\n' "$NATIVE_LIBS" | grep -q '^lib/arm64-v8a/' || {
+              echo "Native libraries exist but ARM64 is missing."
+              exit 1
+            }
+            echo "Native ABIs included:"
+            printf '%s\n' "$NATIVE_LIBS" | cut -d/ -f2 | sort -u
+          fi
+          mkdir -p dist-debug
+          cp "$APK" dist-debug/Darthy-Android-Universal-DEBUG.apk
+          sha256sum dist-debug/Darthy-Android-Universal-DEBUG.apk | tee dist-debug/Darthy-Android-Universal-DEBUG.apk.sha256
+
+      - name: Upload universal debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Darthy-Android-Universal-DEBUG
+          path: |
+            dist-debug/Darthy-Android-Universal-DEBUG.apk
+            dist-debug/Darthy-Android-Universal-DEBUG.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Prepare Android release signing key
+        if: startsWith(github.ref, 'refs/tags/v') && env.RELEASE_SIGNING_CONFIGURED == 'true'
+        env:
+          DARTHY_ANDROID_KEYSTORE_BASE64: ${{ secrets.DARTHY_ANDROID_KEYSTORE_BASE64 }}
+          DARTHY_KEYSTORE_PASSWORD: ${{ secrets.DARTHY_KEYSTORE_PASSWORD }}
+          DARTHY_KEY_ALIAS: ${{ secrets.DARTHY_KEY_ALIAS }}
+          DARTHY_KEY_PASSWORD: ${{ secrets.DARTHY_KEY_PASSWORD }}
+        run: |
+          printf '%s' "$DARTHY_ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          test -s android/app/release-key.jks
+          node scripts/configure-android-signing.mjs
+
+      - name: Build signed release APK
+        if: startsWith(github.ref, 'refs/tags/v') && env.RELEASE_SIGNING_CONFIGURED == 'true'
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+        env:
+          DARTHY_KEYSTORE_PASSWORD: ${{ secrets.DARTHY_KEYSTORE_PASSWORD }}
+          DARTHY_KEY_ALIAS: ${{ secrets.DARTHY_KEY_ALIAS }}
+          DARTHY_KEY_PASSWORD: ${{ secrets.DARTHY_KEY_PASSWORD }}
+
+      - name: Verify signed release APK and checksum
+        if: startsWith(github.ref, 'refs/tags/v') && env.RELEASE_SIGNING_CONFIGURED == 'true'
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -q "package: name='com.pedroenzo.darthy'"
+          unzip -t "$APK"
+          mkdir -p dist
+          cp "$APK" dist/Darthy-Android-Universal.apk
+          sha256sum dist/Darthy-Android-Universal.apk | tee dist/Darthy-Android-Universal.apk.sha256
+
+      - name: Create draft GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') && env.RELEASE_SIGNING_CONFIGURED == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          body: |
+            ## Android
+            Baixe **Darthy-Android-Universal.apk** para instalar em aparelhos Android compatíveis. Confira o SHA-256 anexado.
+
+            ## iPhone
+            Esta versão usa a PWA, não um IPA nativo. Abra https://darthy-ai-preview.onrender.com no Safari, toque em Compartilhar e escolha **Adicionar à Tela de Início**.
+
+            ## Navegador
+            https://darthy-ai-preview.onrender.com
+
+            Este Release é criado como rascunho para revisão antes da publicação.
+          files: |
+            dist/Darthy-Android-Universal.apk
+            dist/Darthy-Android-Universal.apk.sha256
