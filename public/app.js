@@ -1,5 +1,5 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, voices: [], weatherSummary: '', recognition: null };
+const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, searchNext: false, voices: [], weatherSummary: '', recognition: null };
 const STORE = 'darthy.simple.v1';
 
 function load() {
@@ -62,7 +62,7 @@ function render() {
           const url = new URL(source.url);
           if (url.protocol !== 'http:' && url.protocol !== 'https:') continue;
           const link = document.createElement('a'); link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer';
-          link.textContent = source.title || url.hostname; sourceBox.append(link);
+          link.textContent = source.title || url.hostname; link.title = [source.provider, source.type, source.published].filter(Boolean).join(' · '); sourceBox.append(link);
         } catch { /* URL inválida, ignorada. */ }
       }
       if (sourceBox.querySelector('a')) wrap.append(sourceBox);
@@ -176,7 +176,7 @@ async function send(retry = false) {
     const history = chat.messages.filter((message) => message.role === 'user' || message.role === 'assistant')
       .map((message) => ({ role: message.role, content: message.content }));
     const response = await fetch('/api/chat', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history })
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history, search: state.searchNext })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) throw new Error(data.error || ('Falha ao conversar (HTTP ' + response.status + ').'));
@@ -189,7 +189,7 @@ async function send(retry = false) {
   } catch (error) {
     chat.messages.push({ role: 'notice', content: error.message || 'Não consegui conectar ao núcleo de IA. Sua mensagem continua salva.' });
   } finally {
-    state.sending = false; $('#sendBtn').disabled = false; save(); render();
+    state.sending = false; state.searchNext = false; $('#webSearch')?.classList.remove('active'); $('#sendBtn').disabled = false; save(); render();
   }
 }
 
@@ -247,6 +247,11 @@ function resize() {
   textarea.style.height = Math.min(textarea.scrollHeight, 140) + 'px';
 }
 $('#sendBtn').onclick = () => send();
+$('#webSearch').onclick = () => {
+  state.searchNext = !state.searchNext;
+  $('#webSearch').classList.toggle('active', state.searchNext);
+  toast(state.searchNext ? 'Pesquisa na web ativada para a próxima mensagem.' : 'Pesquisa na web desativada.');
+};
 $('#messageInput').addEventListener('input', resize);
 $('#messageInput').addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send(); }
