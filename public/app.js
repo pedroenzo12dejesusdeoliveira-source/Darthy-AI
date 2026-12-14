@@ -1,5 +1,5 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, voices: [], weatherSummary: '', recognition: null };
+const state = { chats: [], active: null, recording: false, recorder: null, chunks: [], sending: false, searchNext: false, voices: [], weatherSummary: '', recognition: null };
 const STORE = 'darthy.simple.v1';
 
 function load() {
@@ -54,15 +54,42 @@ function render() {
       speakButton.textContent = '🔊 Ouvir'; speakButton.setAttribute('aria-label', 'Ouvir resposta do D.A.R.T.H.Y.');
       speakButton.onclick = () => speak(message.content); wrap.append(speakButton);
     }
+    if (message.role === 'assistant' && message.research && message.research.status !== 'not_requested') {
+      const statusLabels = { ok: 'Pesquisa concluída', partial: 'Pesquisa parcial', unavailable: 'Pesquisa indisponível' };
+      const limitationLabels = {
+        busca_geral_na_web_nao_configurada: 'Busca geral da web não configurada',
+        busca_social_publica_nao_configurada: 'Busca social pública não configurada',
+        busca_social_sem_resultados_indexados: 'Nenhuma publicação social indexada encontrada',
+        busca_geral_sem_resultados: 'Sem resultados gerais da web',
+        nenhuma_fonte_recuperada: 'Nenhuma fonte recuperada',
+        termo_sem_evidencia_relevante: 'Termo sem evidência relevante',
+        cobertura_limitada_a_fontes_disponiveis: 'Cobertura limitada',
+        wikipedia_indisponivel: 'Wikipédia indisponível',
+        busca_geral_na_web_falhou: 'Busca geral falhou',
+        busca_social_publica_falhou: 'Busca social falhou'
+      };
+      const meta = document.createElement('div'); meta.className = 'research-meta';
+      const checkedAt = message.research.retrievedAt ? new Date(message.research.retrievedAt) : null;
+      const dateLabel = checkedAt && !Number.isNaN(checkedAt.getTime()) ? checkedAt.toLocaleString('pt-BR') : '';
+      const limits = (Array.isArray(message.research.limitations) ? message.research.limitations : [])
+        .map((item) => limitationLabels[item]).filter(Boolean).slice(0, 2);
+      meta.textContent = [statusLabels[message.research.status] || 'Status da pesquisa', dateLabel, ...limits].filter(Boolean).join(' · ');
+      wrap.append(meta);
+    }
     if (message.role === 'assistant' && Array.isArray(message.sources) && message.sources.length) {
       const sourceBox = document.createElement('div'); sourceBox.className = 'sources';
-      const heading = document.createElement('span'); heading.textContent = 'Fontes auxiliares'; sourceBox.append(heading);
+      const heading = document.createElement('span'); heading.textContent = 'Resultados de pesquisa'; sourceBox.append(heading);
       for (const source of message.sources.slice(0, 5)) {
         try {
           const url = new URL(source.url);
           if (url.protocol !== 'http:' && url.protocol !== 'https:') continue;
+          const item = document.createElement('div'); item.className = 'source-item';
           const link = document.createElement('a'); link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer';
-          link.textContent = source.title || url.hostname; sourceBox.append(link);
+          link.textContent = source.title || url.hostname; link.title = [source.provider, source.type, source.published].filter(Boolean).join(' · ');
+          item.append(link);
+          const details = document.createElement('small');
+          details.textContent = [source.type, source.provider, source.published].filter(Boolean).join(' · ');
+          item.append(details); sourceBox.append(item);
         } catch { /* URL inválida, ignorada. */ }
       }
       if (sourceBox.querySelector('a')) wrap.append(sourceBox);
@@ -176,7 +203,7 @@ async function send(retry = false) {
     const history = chat.messages.filter((message) => message.role === 'user' || message.role === 'assistant')
       .map((message) => ({ role: message.role, content: message.content }));
     const response = await fetch('/api/chat', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history })
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history, search: state.searchNext })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) throw new Error(data.error || ('Falha ao conversar (HTTP ' + response.status + ').'));
@@ -184,12 +211,12 @@ async function send(retry = false) {
       try { const url = new URL(source.url); return url.protocol === 'http:' || url.protocol === 'https:'; }
       catch { return false; }
     }).slice(0, 5) : [];
-    chat.messages.push({ role: 'assistant', content: String(data.message || ''), sources });
+    chat.messages.push({ role: 'assistant', content: String(data.message || ''), sources, research: data.research && typeof data.research === 'object' ? data.research : null });
     if ($('#voiceEnabled')?.checked) speak(String(data.message || ''));
   } catch (error) {
     chat.messages.push({ role: 'notice', content: error.message || 'Não consegui conectar ao núcleo de IA. Sua mensagem continua salva.' });
   } finally {
-    state.sending = false; $('#sendBtn').disabled = false; save(); render();
+    state.sending = false; state.searchNext = false; $('#webSearch')?.classList.remove('active'); $('#sendBtn').disabled = false; save(); render();
   }
 }
 
@@ -247,6 +274,11 @@ function resize() {
   textarea.style.height = Math.min(textarea.scrollHeight, 140) + 'px';
 }
 $('#sendBtn').onclick = () => send();
+$('#webSearch').onclick = () => {
+  state.searchNext = !state.searchNext;
+  $('#webSearch').classList.toggle('active', state.searchNext);
+  toast(state.searchNext ? 'Pesquisa na web ativada para a próxima mensagem.' : 'Pesquisa na web desativada.');
+};
 $('#messageInput').addEventListener('input', resize);
 $('#messageInput').addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send(); }

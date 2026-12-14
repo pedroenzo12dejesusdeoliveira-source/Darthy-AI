@@ -1,0 +1,16 @@
+{
+  "appId": "com.pedroenzo.darthy",
+  "appName": "D.A.R.T.H.Y.",
+  "webDir": "public",
+  "server": {
+    "url": "https://darthy-ai-preview.onrender.com",
+    "cleartext": false,
+    "allowNavigation": ["darthy-ai-preview.onrender.com"]
+  },
+  "android": {
+    "backgroundColor": "#080d18",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

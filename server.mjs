@@ -8,7 +8,7 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const publicRoot = path.join(projectRoot, 'public');
 const publicPrefix = `${publicRoot}${path.sep}`;
 const port = Number(process.env.PORT || 3000);
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon' };
+const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json; charset=utf-8' };
 const buckets = new Map();
 
 function json(response, status, body) {
@@ -65,7 +65,8 @@ const server = http.createServer(async (request, response) => {
   if (requestPath === '/api/health' || requestPath === '/.netlify/functions/health') {
     if (request.method !== 'GET') return json(response, 405, { ok: false, error: 'Método não permitido.' });
     const configured = Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
-    return json(response, 200, { ok: true, service: 'darthy', provider: 'cloudflare-workers-ai', aiConfigured: configured, model: process.env.CLOUDFLARE_AI_MODEL || '@cf/zai-org/glm-4.7-flash' });
+    const researchConfigured = Boolean(process.env.BRAVE_SEARCH_API_KEY);
+    return json(response, 200, { ok: true, service: 'darthy', provider: 'cloudflare-workers-ai', aiConfigured: configured, researchConfigured, researchProviders: researchConfigured ? ['brave-llm-context-web', 'brave-public-social-index', 'wikimedia'] : ['wikimedia'], model: process.env.CLOUDFLARE_AI_MODEL || '@cf/zai-org/glm-4.7-flash' });
   }
   if (requestPath === '/api/chat' || requestPath === '/.netlify/functions/chat') {
     if (request.method !== 'POST') return json(response, 405, { ok: false, error: 'Método não permitido.' });

@@ -4,16 +4,21 @@ import { handler as chat } from '../netlify/functions/chat.mjs';
 import { handler as health } from '../netlify/functions/health.mjs';
 
 test('health function reports status without exposing the API key', async () => {
-  const oldKey = process.env.OPENAI_API_KEY;
-  process.env.OPENAI_API_KEY = 'never-return-this-secret';
+  const oldAccount = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const oldToken = process.env.CLOUDFLARE_API_TOKEN;
+  process.env.CLOUDFLARE_ACCOUNT_ID = 'test-account';
+  process.env.CLOUDFLARE_API_TOKEN = 'never-return-this-secret';
   try {
     const response = await health({ httpMethod: 'GET' });
     const body = JSON.parse(response.body);
     assert.equal(response.statusCode, 200);
     assert.equal(body.aiConfigured, true);
+    assert.equal(body.researchConfigured, false);
+    assert.equal(body.provider, 'cloudflare-workers-ai');
     assert.equal(response.body.includes('never-return-this-secret'), false);
   } finally {
-    if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey;
+    if (oldAccount === undefined) delete process.env.CLOUDFLARE_ACCOUNT_ID; else process.env.CLOUDFLARE_ACCOUNT_ID = oldAccount;
+    if (oldToken === undefined) delete process.env.CLOUDFLARE_API_TOKEN; else process.env.CLOUDFLARE_API_TOKEN = oldToken;
   }
 });
 

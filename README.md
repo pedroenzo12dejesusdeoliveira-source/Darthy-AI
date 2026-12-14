@@ -1,22 +1,31 @@
 # D.A.R.T.H.Y.
 
-Assistente pessoal web com interface estática, backend Node.js e Cloudflare Workers AI.
+Assistente pessoal digital com interface web, backend Node.js e Cloudflare Workers AI.
 
-## Site e aplicativo Android
+## Acessos e downloads
 
-- **Site de prévia:** https://darthy-ai-preview.onrender.com
-- **APK Android ARM64 (debug):** [Baixar o artefato APK ARM64](https://api.github.com/repos/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/artifacts/16545358008/zip)
-- **Detalhes da compilação:** https://github.com/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/runs/48828185644
+- **Android:** [Baixar o APK universal na última Release](https://github.com/pedroenzo12dejesusdeoliveira-source/Darthy-AI/releases)
+- **iPhone:** abra o [D.A.R.T.H.Y. no Safari](https://darthy-ai-preview.onrender.com), toque em Compartilhar e escolha **Adicionar à Tela de Início**. A versão iPhone é uma PWA instalável, não um APK nem um IPA nativo.
+- **Qualquer navegador:** [Abrir D.A.R.T.H.Y.](https://darthy-ai-preview.onrender.com)
 
-O APK passou pela compilação e verificação de pacote, SDK e assinatura. O download do GitHub Actions é um ZIP que contém o APK e expira em 10/01/2027. Esta é uma versão debug para testes.
+A Release deve conter o APK Android universal assinado e seu SHA-256. O link de iPhone aponta para a versão web instalável. Builds de teste do GitHub Actions não são downloads permanentes e não devem ser anunciados como versões estáveis.
 
 ## Recursos
 
 - Conversa com o núcleo de IA Cloudflare Workers AI.
 - Histórico de conversas salvo localmente no navegador.
-- Leitura das respostas em voz alta e ditado por voz, conforme suporte do navegador.
-- Consulta opcional de clima, hora local e previsão para amanhã com permissão de localização.
-- Localização e microfone só são solicitados após uma ação do usuário.
+- Leitura de respostas em voz alta e ditado, conforme suporte do dispositivo.
+- Consulta opcional de clima e hora local com permissão de localização.
+- Pesquisa multifonte em preparação: contexto web extraído para IA (Brave LLM Context, quando configurado) e Wikipédia via API Wikimedia.
+- Fontes apresentadas com título, URL, provedor e classificação aproximada do tipo de fonte.
+
+## Pesquisa e confiabilidade
+
+A pesquisa geral usa `BRAVE_SEARCH_API_KEY` no servidor. A Wikipédia é consultada pela API pública da Wikimedia. Sem a chave do Brave, o sistema informa que a cobertura é limitada e não finge ter pesquisado toda a web.
+
+Instagram, TikTok, YouTube, Reddit, X e outras redes podem aparecer nos resultados públicos indexados pelo mecanismo de busca. Isso não equivale a acesso universal às plataformas. APIs de pesquisa de Meta e TikTok exigem elegibilidade, aprovação e credenciais próprias. O D.A.R.T.H.Y. não deve acessar contas privadas, contornar login ou tratar uma publicação viral como prova de uma alegação.
+
+Trechos de resultados não são leitura integral de páginas. Para fatos importantes, priorize documentos primários e confirmação independente. Quando a busca falhar ou não trouxer evidência suficiente, o assistente deve admitir a limitação.
 
 ## Desenvolvimento
 
@@ -26,20 +35,19 @@ O APK passou pela compilação e verificação de pacote, SDK e assinatura. O do
 
 ## Configuração no Render
 
-Configure no ambiente do serviço, nunca no GitHub:
+Configure no ambiente do serviço, nunca no frontend nem no repositório:
 
 - `CLOUDFLARE_ACCOUNT_ID`
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_AI_MODEL` (opcional; padrão `@cf/zai-org/glm-4.7-flash`)
+- `BRAVE_SEARCH_API_KEY` (opcional, recomendado para busca geral e descoberta social pública)
 
-Consulte [IA gratuita](docs/IA-GRATUITA.md) e [voz](docs/VOZ.md).
+Consulte [IA gratuita](docs/IA-GRATUITA.md), [voz](docs/VOZ.md), [pesquisa multifonte](docs/PESQUISA-MULTIFONTE-1.3.0.md) e [distribuição móvel](docs/DISTRIBUICAO-MOBILE-1.3.0.md).
 
-## Clima e privacidade
+## PWA e privacidade
 
-O clima usa Open-Meteo. A localização do navegador é solicitada somente quando a pessoa toca no botão de clima. A consulta inclui condições atuais e previsão diária, e a hora é formatada com o fuso horário retornado pela API. As coordenadas não são enviadas ao modelo de IA: o usuário pode escolher compartilhar apenas o resumo meteorológico com o D.A.R.T.H.Y.
-
-O ditado depende da API de reconhecimento de voz do navegador. A leitura em voz alta usa a síntese de voz instalada no dispositivo. O acesso ao microfone é solicitado após tocar no botão de ditado ou gravação.
+A PWA armazena apenas a interface estática em cache. A conversa com a IA e a pesquisa exigem conexão com o servidor. Localização e microfone só são solicitados após uma ação explícita do usuário.
 
 ## Segurança
 
-Nunca coloque tokens, senhas ou arquivos `.env` no repositório. Cadastre segredos apenas nas variáveis de ambiente do serviço de hospedagem. Antes de disponibilizar publicamente, revise o histórico Git e remova qualquer segredo que tenha sido commitado anteriormente.
+Nunca coloque tokens, senhas ou arquivos de assinatura no repositório. Chaves de pesquisa e IA devem ficar em variáveis de ambiente do servidor. A chave de assinatura Android deve ser armazenada como segredo do GitHub Actions e nunca publicada no APK, nos logs ou no código-fonte.

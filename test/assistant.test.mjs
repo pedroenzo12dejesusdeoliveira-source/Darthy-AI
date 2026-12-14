@@ -126,3 +126,28 @@ test('assistant prompt includes privacy guidance for optional device permissions
     assert.ok(requestBody.messages[0].content.includes('Não finja consciência'));
   } finally { restore(); }
 });
+
+
+test('answerChat refuses to invent a definition when search finds no relevant evidence', async () => {
+  const restore = setup();
+  const previousKey = process.env.BRAVE_SEARCH_API_KEY;
+  delete process.env.BRAVE_SEARCH_API_KEY;
+  try {
+    const requestedUrls = [];
+    globalThis.fetch = async (url) => {
+      requestedUrls.push(String(url));
+      return new Response(JSON.stringify({
+        query: { search: [{ title: 'Curiosidade', snippet: 'Interesse em saber mais.' }] },
+      }), { status: 200 });
+    };
+    const result = await answerChat([{ role: 'user', content: 'O que é curis?' }]);
+    assert.match(result.message, /não encontrei uma fonte confiável/i);
+    assert.equal(result.sources.length, 0);
+    assert.equal(requestedUrls.length, 1);
+    assert.match(requestedUrls[0], /pt\.wikipedia\.org/);
+  } finally {
+    if (previousKey === undefined) delete process.env.BRAVE_SEARCH_API_KEY;
+    else process.env.BRAVE_SEARCH_API_KEY = previousKey;
+    restore();
+  }
+});
