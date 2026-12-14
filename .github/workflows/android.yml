@@ -102,6 +102,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Require production signing credentials for version tags
+        if: startsWith(github.ref, 'refs/tags/v') && env.RELEASE_SIGNING_CONFIGURED != 'true'
+        run: |
+          echo "::error::Release signing secrets are missing. Configure DARTHY_ANDROID_KEYSTORE_BASE64, DARTHY_KEYSTORE_PASSWORD, DARTHY_KEY_ALIAS and DARTHY_KEY_PASSWORD before creating a version tag."
+          exit 1
+
       - name: Prepare Android release signing key
         if: startsWith(github.ref, 'refs/tags/v') && env.RELEASE_SIGNING_CONFIGURED == 'true'
         env:
