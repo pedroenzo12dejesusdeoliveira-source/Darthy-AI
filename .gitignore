@@ -4,3 +4,8 @@
 node_modules/
 .netlify/
 .DS_Store
+
+# Android signing material
+*.jks
+*.keystore
+android/app/release-key.jks
