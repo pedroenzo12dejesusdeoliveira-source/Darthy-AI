@@ -21,3 +21,6 @@ O acesso web continua disponível em https://darthy-ai-preview.onrender.com. O c
 
 ## Links na GitHub Release
 Quando a chave de assinatura de produção estiver configurada e um tag de versão for criado, o workflow prepara uma Release em rascunho com o APK universal assinado e seu SHA-256. O texto da Release apresenta primeiro Android, depois a PWA para iPhone e, por último, o acesso pelo navegador. A Release permanece como rascunho até revisão e publicação manual.
+
+## Estado do endereço público
+O serviço Render de preview ainda acompanha outra branch do repositório. Portanto, o endereço de preview não deve ser divulgado como D.A.R.T.H.Y. 1.3.0 até que a branch correta seja conectada e o deploy seja autorizado. Nenhum deploy foi executado nesta etapa.
