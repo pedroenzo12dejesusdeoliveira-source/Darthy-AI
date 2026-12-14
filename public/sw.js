@@ -1,5 +1,5 @@
 const CACHE = 'darthy-pwa-1.3.0-shell';
-const SHELL = ['/', '/index.html', '/style.css', '/app.js', '/manifest.webmanifest', '/icons/darthy-192.svg', '/icons/darthy-512.svg'];
+const SHELL = ['/', '/index.html', '/style.css', '/app.js', '/manifest.webmanifest', '/icons/darthy-192.svg', '/icons/darthy-512.svg', '/icons/darthy-180.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
