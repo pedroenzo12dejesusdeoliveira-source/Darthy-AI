@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [main, feature/android-native-foundation]
+    branches: [main, feature/android-native-foundation, fix/android-universal-apk-foundation]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build-android:
-    name: Build D.A.R.T.H.Y. Android APK
+    name: Build D.A.R.T.H.Y. Universal Android APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -38,7 +38,7 @@ jobs:
             exit 1
           fi
           yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" "platforms;android-37" "build-tools;36.0.0" "platform-tools"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
       - name: Install Capacitor toolchain
         run: |
@@ -50,20 +50,36 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Configure Android permissions
+      - name: Configure Android permissions and universal ABIs
         run: node scripts/prepare-android.mjs
 
       - name: Sync web application
         run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Build universal debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK artifact
+      - name: Verify APK and prepare download
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$AAPT" dump badging "$APK" | grep -q "package: name='com.pedroenzo.darthy'"
+          unzip -Z1 "$APK" | grep -E '^lib/(arm64-v8a|armeabi-v7a|x86_64|x86)/' | sort -u | tee /tmp/darthy-abis.txt
+          grep -q '^lib/arm64-v8a/' /tmp/darthy-abis.txt
+          mkdir -p dist
+          cp "$APK" dist/Darthy-Android-Universal.apk
+          sha256sum dist/Darthy-Android-Universal.apk | tee dist/Darthy-Android-Universal.apk.sha256
+          cat /tmp/darthy-abis.txt
+
+      - name: Upload universal APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: darthy-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Darthy-Android-Universal
+          path: |
+            dist/Darthy-Android-Universal.apk
+            dist/Darthy-Android-Universal.apk.sha256
           if-no-files-found: error
           retention-days: 30
