@@ -65,7 +65,8 @@ const server = http.createServer(async (request, response) => {
   if (requestPath === '/api/health' || requestPath === '/.netlify/functions/health') {
     if (request.method !== 'GET') return json(response, 405, { ok: false, error: 'Método não permitido.' });
     const configured = Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
-    return json(response, 200, { ok: true, service: 'darthy', provider: 'cloudflare-workers-ai', aiConfigured: configured, model: process.env.CLOUDFLARE_AI_MODEL || '@cf/zai-org/glm-4.7-flash' });
+    const researchConfigured = Boolean(process.env.BRAVE_SEARCH_API_KEY);
+    return json(response, 200, { ok: true, service: 'darthy', provider: 'cloudflare-workers-ai', aiConfigured: configured, researchConfigured, researchProviders: researchConfigured ? ['brave-llm-context', 'wikimedia'] : ['wikimedia'], model: process.env.CLOUDFLARE_AI_MODEL || '@cf/zai-org/glm-4.7-flash' });
   }
   if (requestPath === '/api/chat' || requestPath === '/.netlify/functions/chat') {
     if (request.method !== 'POST') return json(response, 405, { ok: false, error: 'Método não permitido.' });
