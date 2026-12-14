@@ -45,14 +45,12 @@ if (!variables.includes("minSdkVersion = 24") || !variables.includes("compileSdk
 }
 await writeFile(variablesPath, variables);
 
-// The Galaxy A06 uses a 64-bit ARM ABI. Restrict native libraries to arm64-v8a.
+// Do not set abiFilters: Gradle packages every ABI supplied by the native dependencies.
+// This produces a universal Android APK for the ABIs actually supported by those dependencies.
 const appGradlePath = "android/app/build.gradle";
-let appGradle = await readFile(appGradlePath, "utf8");
-if (!appGradle.includes("abiFilters")) {
-  const defaultConfig = appGradle.match(/defaultConfig\s*\{/);
-  if (!defaultConfig) throw new Error("Bloco defaultConfig não encontrado no app/build.gradle.");
-  appGradle = appGradle.replace(defaultConfig[0], defaultConfig[0] + "\n        ndk { abiFilters 'arm64-v8a' }");
+const appGradle = await readFile(appGradlePath, "utf8");
+if (/abiFilters/.test(appGradle)) {
+  throw new Error("abiFilters encontrado no Gradle. Remova a restrição para gerar o APK universal.");
 }
-await writeFile(appGradlePath, appGradle);
 
-console.log("Permissões de rede/câmera configuradas; Android API 36, minSdk 24 e ABI arm64-v8a.");
+console.log("Permissões configuradas; minSdk 24, compileSdk 36 e sem restrição de ABI (APK universal conforme as bibliotecas disponíveis).");
