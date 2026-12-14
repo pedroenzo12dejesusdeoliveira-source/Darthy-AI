@@ -115,4 +115,10 @@ test('definition evidence rejects unrelated lookalike words', () => {
   assert.equal(hasDefinitionEvidence('IA', [
     { title: 'Inteligência artificial', snippet: 'Também conhecida pela sigla IA.', type: 'enciclopedia' },
   ]), true);
+  assert.equal(hasDefinitionEvidence('curis', [
+    { title: 'Curis está em alta', snippet: 'Uma publicação menciona Curis nas redes sociais.', type: 'jornalismo' },
+  ]), false);
+  assert.equal(hasDefinitionEvidence('curis', [
+    { title: 'Termos de tecnologia', snippet: 'Curis significa uma ferramenta usada para organizar dados.', type: 'web_nao_classificada' },
+  ]), true);
 });
