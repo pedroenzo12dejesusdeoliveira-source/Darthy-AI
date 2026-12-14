@@ -15,7 +15,7 @@ test('research uses Wikipedia as a reference fallback when general web search is
     assert.equal(result.status, 'partial');
     assert.equal(result.sources.length, 1);
     assert.equal(result.sources[0].type, 'enciclopedia');
-    assert.equal(result.providers.find((item) => item.provider === 'brave').status, 'not_configured');
+    assert.equal(result.providers.find((item) => item.provider === 'brave_llm_context').status, 'not_configured');
   } finally {
     globalThis.fetch = previousFetch;
     if (previousKey === undefined) delete process.env.BRAVE_SEARCH_API_KEY;
@@ -28,9 +28,9 @@ test('research includes public web and social search results when Brave is confi
   const previousFetch = globalThis.fetch;
   process.env.BRAVE_SEARCH_API_KEY = 'test-key';
   globalThis.fetch = async (url, options) => {
-    if (String(url).includes('search.brave.com')) {
+    if (String(url).includes('api.search.brave.com/res/v1/llm/context')) {
       assert.equal(options.headers['X-Subscription-Token'], 'test-key');
-      return new Response(JSON.stringify({ web: { results: [{ title: 'Vídeo público', url: 'https://www.tiktok.com/@publico/video/1', description: 'Descrição pública' }] } }), { status: 200 });
+      return new Response(JSON.stringify({ grounding: { generic: [{ title: 'Vídeo público', url: 'https://www.tiktok.com/@publico/video/1', snippets: ['Descrição pública'] }] }, sources: { 'https://www.tiktok.com/@publico/video/1': { title: 'Vídeo público', hostname: 'www.tiktok.com' } } }), { status: 200 });
     }
     return new Response(JSON.stringify({ query: { search: [] } }), { status: 200 });
   };
@@ -38,7 +38,7 @@ test('research includes public web and social search results when Brave is confi
     const result = await researchWeb('assunto no TikTok');
     assert.equal(result.status, 'ok');
     assert.equal(result.sources[0].type, 'publicacao_social');
-    assert.equal(result.sources[0].provider, 'Brave Search');
+    assert.equal(result.sources[0].provider, 'Brave LLM Context');
   } finally {
     globalThis.fetch = previousFetch;
     if (previousKey === undefined) delete process.env.BRAVE_SEARCH_API_KEY;
