@@ -111,4 +111,7 @@ test('definition evidence rejects unrelated lookalike words', () => {
   assert.equal(hasDefinitionEvidence('inteligência artificial', [
     { title: 'Inteligência artificial', snippet: 'Área da ciência da computação.', type: 'enciclopedia' },
   ]), true);
+  assert.equal(hasDefinitionEvidence('IA', [
+    { title: 'Inteligência artificial', snippet: 'Também conhecida pela sigla IA.', type: 'enciclopedia' },
+  ]), true);
 });
