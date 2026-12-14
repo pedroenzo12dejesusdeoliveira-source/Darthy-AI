@@ -4,7 +4,7 @@ Assistente pessoal digital com interface web, backend Node.js e Cloudflare Worke
 
 ## Acessos e downloads
 
-- **Android:** [Baixar o APK universal na última Release](https://github.com/pedroenzo12dejesusdeoliveira-source/Darthy-AI/releases/latest)
+- **Android:** [Baixar o APK universal na última Release](https://github.com/pedroenzo12dejesusdeoliveira-source/Darthy-AI/releases)
 - **iPhone:** abra o [D.A.R.T.H.Y. no Safari](https://darthy-ai-preview.onrender.com), toque em Compartilhar e escolha **Adicionar à Tela de Início**. A versão iPhone é uma PWA instalável, não um APK nem um IPA nativo.
 - **Qualquer navegador:** [Abrir D.A.R.T.H.Y.](https://darthy-ai-preview.onrender.com)
 
