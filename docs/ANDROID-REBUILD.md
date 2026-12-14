@@ -2,58 +2,50 @@
 
 ## Objetivo
 
-Manter o APK independente do site remoto na inicialização, mas usar o mesmo backend online quando houver conexão. A interface é empacotada dentro do APK para permitir abertura offline.
+Manter a interface empacotada no APK para abrir sem depender do site remoto e usar o mesmo backend online quando houver conexão.
 
-## APK original
+## Aplicativo Android
 
-- Nome exibido: `Darthy IA`
-- Versão identificada: `1.0.1`
-- Application ID original: `com.webapp.darthyia.d8sj`
-- Wrapper identificado: WebView/WebToAPK.
-- O projeto-fonte original e a chave privada de assinatura anterior não estão disponíveis.
-
-O APK original permanece preservado e não será sobrescrito.
-
-## Nova base Android
-
-- Nome: `D.A.R.T.H.Y.`
+- Nome exibido: `D.A.R.T.H.Y.`
 - Application ID: `com.pedroenzo.darthy`
 - Capacitor: 8.0.0
-- ABI: `arm64-v8a`
-- minSdk: 24
+- minSdk: 24 (Android 7.0 ou superior, sujeito a requisitos dos plugins)
 - compileSdk / targetSdk: 36
 - Interface: `public/`, empacotada no APK.
-- Backend online do APK de teste: `https://darthy-ai-preview.onrender.com`.
+- Backend online de teste: `https://darthy-ai-preview.onrender.com`
 
-O identificador novo permite instalar o aplicativo de teste ao lado do APK antigo. Sem a chave antiga, não é possível atualizar o pacote anterior in-place.
+O identificador novo permite instalar o app ao lado da versão antiga. Sem a chave de assinatura anterior, não é possível atualizar o pacote antigo in-place.
+
+## Compatibilidade e distribuição
+
+O workflow não aplica `abiFilters`: o Gradle gera um APK universal contendo todas as ABIs disponibilizadas pelas bibliotecas nativas incluídas. A validação confirma ao menos `arm64-v8a`; a lista real de ABIs aparece nos logs e pode variar conforme os plugins/dependências. O nome público do artefato é `Darthy-Android-Universal.apk`.
+
+Universal significa Android, não iOS. iPhone/iPad exigem um aplicativo iOS próprio, compilado e assinado como IPA e distribuído por TestFlight/App Store. Não renomear APK para fazê-lo parecer compatível com iOS.
+
+O APK universal tende a ser maior que um APK específico de arquitetura. A compatibilidade final depende também da versão do Android, dos recursos de hardware e das dependências nativas.
 
 ## Build automatizado
 
-Última build de teste ARM64: [APK ARM64 (artefato GitHub Actions)](https://api.github.com/repos/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/artifacts/16545358008/zip) · [execução e detalhes da build](https://github.com/pedroenzo12dejesusdeoliveira-source/Darthy-AI/actions/runs/48828185644). A build passou pelas etapas de compilação e verificação de pacote, SDK e assinatura. O artefato expira em 10/01/2027.
+O workflow `.github/workflows/android.yml` instala Node.js 24, Java 21, Android SDK e Capacitor, executa testes, gera o projeto Android, sincroniza os arquivos, compila e verifica o APK. O artefato `Darthy-Android-Universal` é temporário no GitHub Actions e expira após 30 dias. Ele não é ainda um link público permanente de Release.
 
-
-O workflow `.github/workflows/android.yml` instala Node.js 24, Java 21, Android SDK e Capacitor, copia o runtime local de Transformers.js, gera o projeto Android, aplica permissões, sincroniza os arquivos e compila um APK debug. O APK e o SHA-256 são publicados como artefatos do GitHub Actions por 30 dias.
-
-O projeto Android é gerado de forma reproduzível pelo workflow. Ainda não há um APK release assinado nem publicação automática em uma loja.
+A build atual do workflow é debug, assinada com chave de debug gerada no CI. Antes de uma distribuição pública estável, será necessário configurar uma chave release persistente em GitHub Actions Secrets, compilar `assembleRelease`, validar assinatura e publicar o APK em uma GitHub Release.
 
 ## Arquitetura híbrida
 
-- A tela e os arquivos essenciais são locais no APK, portanto o app pode abrir sem acessar o Render.
-- Com internet e Cloudflare configurado, o app chama o backend de preview por HTTPS.
+- A interface local permite abrir o app sem acessar o Render.
+- Com internet, o app chama o backend de prévia por HTTPS.
 - Se a API falhar, o chat tenta o modelo local previamente baixado e depois o núcleo local leve.
-- Alterações da interface exigem nova compilação do APK. O backend continua atualizável no Render sem reinstalar o app.
-- O site hospedado continua sendo servido pelo Render e usa o mesmo código-fonte.
+- Alterações da interface exigem nova compilação do APK. Alterações no backend podem ser implantadas separadamente.
+- O site hospedado continua sendo servido pelo Render.
 
-## Voz
+## Voz e segurança
 
-- O fallback gratuito usa síntese de fala disponível no Android.
-- A voz dinâmica David da biblioteca ElevenLabs permanece condicionada à API e às permissões de plano dessa voz.
-- Nenhuma chave de API deve ser embutida no APK ou no frontend.
-
-## Segurança e publicação
-
+- A síntese nativa do Android é a alternativa local.
+- A voz neural personalizada depende da API e das permissões de plano.
+- Nenhuma chave de API deve ser embutida no APK ou frontend.
 - Nunca versionar API keys, keystores ou senhas.
-- A assinatura release futura pode usar uma chave nova, guardada como GitHub Actions secrets.
-- Não remover nem substituir o APK original.
-- Não alterar o antigo site Netlify.
-- O PR continua em rascunho e não foi integrado à produção.
+- Não substituir o APK antigo nem alterar produção sem autorização.
+
+## iOS
+
+iOS é uma entrega separada: requer projeto iOS, assinatura Apple e distribuição por TestFlight/App Store. O APK universal não instala em iPhone.
