@@ -56,10 +56,24 @@ function render() {
     }
     if (message.role === 'assistant' && message.research && message.research.status !== 'not_requested') {
       const statusLabels = { ok: 'Pesquisa concluída', partial: 'Pesquisa parcial', unavailable: 'Pesquisa indisponível' };
+      const limitationLabels = {
+        busca_geral_na_web_nao_configurada: 'Busca geral da web não configurada',
+        busca_social_publica_nao_configurada: 'Busca social pública não configurada',
+        busca_social_sem_resultados_indexados: 'Nenhuma publicação social indexada encontrada',
+        busca_geral_sem_resultados: 'Sem resultados gerais da web',
+        nenhuma_fonte_recuperada: 'Nenhuma fonte recuperada',
+        termo_sem_evidencia_relevante: 'Termo sem evidência relevante',
+        cobertura_limitada_a_fontes_disponiveis: 'Cobertura limitada',
+        wikipedia_indisponivel: 'Wikipédia indisponível',
+        busca_geral_na_web_falhou: 'Busca geral falhou',
+        busca_social_publica_falhou: 'Busca social falhou'
+      };
       const meta = document.createElement('div'); meta.className = 'research-meta';
       const checkedAt = message.research.retrievedAt ? new Date(message.research.retrievedAt) : null;
       const dateLabel = checkedAt && !Number.isNaN(checkedAt.getTime()) ? checkedAt.toLocaleString('pt-BR') : '';
-      meta.textContent = [statusLabels[message.research.status] || 'Status da pesquisa', dateLabel].filter(Boolean).join(' · ');
+      const limits = (Array.isArray(message.research.limitations) ? message.research.limitations : [])
+        .map((item) => limitationLabels[item]).filter(Boolean).slice(0, 2);
+      meta.textContent = [statusLabels[message.research.status] || 'Status da pesquisa', dateLabel, ...limits].filter(Boolean).join(' · ');
       wrap.append(meta);
     }
     if (message.role === 'assistant' && Array.isArray(message.sources) && message.sources.length) {
